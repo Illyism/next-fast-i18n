@@ -7,6 +7,8 @@
 
 Zero-dependency i18n for **Next.js 15/16 App Router** (React 19, TypeScript 7). A smaller, faster alternative to `next-intl` with scoped RSC payloads, clean `308` routing, and deterministic CLDR formatting.
 
+![next-fast-i18n install command and benchmark results against next-intl](https://raw.githubusercontent.com/Illyism/next-fast-i18n/main/assets/next-fast-i18n-cover.png)
+
 - **27x to 39x faster rendering** than `next-intl` (9x faster even on fresh `JSON.parse` cold starts)
 - **82% smaller client JS** (`3.7 KB` vs `16.9 KB` gzip for provider, hooks, and navigation; `2.8 KB` core only)
 - **99% smaller RSC payload** (`0.5 KB` vs `67 KB`) by sending only the namespaces each client island reads via `pickMessages()` and `<I18nMessages>`
