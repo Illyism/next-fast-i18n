@@ -1,4 +1,4 @@
-import { createServerI18n } from "fast-i18n/server";
+import { createServerI18n } from "next-fast-i18n/server";
 import type { Messages } from "./config";
 import { DEFAULT_LOCALE, LOCALES } from "./config";
 

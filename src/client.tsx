@@ -98,7 +98,7 @@ export function I18nMessages({
 function useI18nContext(): I18nContextValue {
   const ctx = useContext(I18nContext);
   if (!ctx) {
-    throw new Error("fast-i18n client hooks require an enclosing <I18nProvider>");
+    throw new Error("next-fast-i18n client hooks require an enclosing <I18nProvider>");
   }
   return ctx;
 }

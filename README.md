@@ -1,4 +1,4 @@
-# fast-i18n
+# next-fast-i18n
 
 Zero-dependency, server-first internationalization for **Next.js App Router** (Next.js 15/16, React 19, TypeScript 7).
 
@@ -15,22 +15,22 @@ Zero-dependency, server-first internationalization for **Next.js App Router** (N
 
 Every benchmark run first verifies **3,932 leaf keys across 4 locales (`en`, `de`, `fr`, `it`)** for exact output parity with `next-intl`, plus 48 CLDR dates and React 19 `t.rich()` zero-warning rendering, before timing 7 interleaved trials (alternating execution order every trial to remove JIT order bias).
 
-![Translation Latency Benchmark: fast-i18n vs next-intl](https://raw.githubusercontent.com/Illyism/fast-i18n/main/assets/bench-latency.svg)
+![Translation Latency Benchmark: next-fast-i18n vs next-intl](https://raw.githubusercontent.com/Illyism/next-fast-i18n/main/assets/bench-latency.svg)
 
-![Client JS Bundle and RSC Payload Benchmark: fast-i18n vs next-intl](https://raw.githubusercontent.com/Illyism/fast-i18n/main/assets/bench-payload.svg)
+![Client JS Bundle and RSC Payload Benchmark: next-fast-i18n vs next-intl](https://raw.githubusercontent.com/Illyism/next-fast-i18n/main/assets/bench-payload.svg)
 
 ### Translation Latency (Median of 7 Interleaved Trials)
 
 Measured on Bun 1.4.5 (arm64, macOS) against `next-intl@4.16.2` across 4 locales (`663` translation calls per locale on full-page workloads).
 
-| Workload                                                  |  `next-intl` |     `fast-i18n` |          Speedup |
-| :-------------------------------------------------------- | -----------: | --------------: | ---------------: |
-| **W1** Full Page (Warm, 663 calls/locale)                 | 236.36 us/op |  **8.71 us/op** | **27.1x faster** |
-| **W2** Full Page (Cold Translator / Warm Dict)            | 321.83 us/op |  **8.22 us/op** | **39.2x faster** |
-| **W3** Full Page (True Cold, fresh `JSON.parse`)          | 302.00 us/op | **33.13 us/op** |  **9.1x faster** |
-| **W4** Sparse 5-Key Component (True Cold)                 |  25.90 us/op |  **1.33 us/op** | **19.5x faster** |
-| **W5** Dynamic Plurals + Rich + Raw (Warm, 14 calls)      |  34.32 us/op |  **1.21 us/op** | **28.4x faster** |
-| **W6** Dynamic Plurals + Rich + Raw (True Cold, 14 calls) | 155.98 us/op |  **5.64 us/op** | **27.7x faster** |
+| Workload                                                  |  `next-intl` | `next-fast-i18n` |          Speedup |
+| :-------------------------------------------------------- | -----------: | ---------------: | ---------------: |
+| **W1** Full Page (Warm, 663 calls/locale)                 | 236.36 us/op |   **8.71 us/op** | **27.1x faster** |
+| **W2** Full Page (Cold Translator / Warm Dict)            | 321.83 us/op |   **8.22 us/op** | **39.2x faster** |
+| **W3** Full Page (True Cold, fresh `JSON.parse`)          | 302.00 us/op |  **33.13 us/op** |  **9.1x faster** |
+| **W4** Sparse 5-Key Component (True Cold)                 |  25.90 us/op |   **1.33 us/op** | **19.5x faster** |
+| **W5** Dynamic Plurals + Rich + Raw (Warm, 14 calls)      |  34.32 us/op |   **1.21 us/op** | **28.4x faster** |
+| **W6** Dynamic Plurals + Rich + Raw (True Cold, 14 calls) | 155.98 us/op |   **5.64 us/op** | **27.7x faster** |
 
 ### Bundle Size & RSC Payload
 
@@ -38,8 +38,8 @@ Measured on Bun 1.4.5 (arm64, macOS) against `next-intl@4.16.2` across 4 locales
 | :----------------------------------------------------------- | -------------: | ----------: | -------------------: |
 | `next-intl` client (provider + hooks + nav)                  |       52.98 KB |    16.90 KB |             baseline |
 | `next-intl` core (provider + hooks, no nav)                  |       45.96 KB |    14.21 KB |               -13.2% |
-| **`fast-i18n/client`** (provider + hooks + nav)              |    **9.60 KB** | **3.74 KB** |           **-81.9%** |
-| **`fast-i18n`** (core only)                                  |    **6.78 KB** | **2.77 KB** |           **-87.2%** |
+| **`next-fast-i18n/client`** (provider + hooks + nav)         |    **9.60 KB** | **3.74 KB** |           **-81.9%** |
+| **`next-fast-i18n`** (core only)                             |    **6.78 KB** | **2.77 KB** |           **-87.2%** |
 | RSC `messages` prop: full dictionary (`en`, 15 namespaces)   |       67.23 KB |     5.82 KB |             baseline |
 | RSC `messages` prop: full dictionary (`fr`, 15 namespaces)   |       72.89 KB |     6.06 KB |                +8.4% |
 | **RSC `messages` prop: `pickMessages()` interactive island** |    **0.55 KB** | **0.34 KB** |           **-99.2%** |
@@ -57,9 +57,9 @@ bun run bench
 ## Install
 
 ```bash
-bun add fast-i18n
+bun add next-fast-i18n
 # or
-npm install fast-i18n
+npm install next-fast-i18n
 ```
 
 No Next.js config plugin (`withNextIntl`) is required. Keep `next.config.ts` clean.
@@ -68,12 +68,12 @@ No Next.js config plugin (`withNextIntl`) is required. Keep `next.config.ts` cle
 
 ## Package Entrypoints
 
-| Entrypoint         | Purpose                                                                                                                                                                                                                                                                                                                                                                                              |
-| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fast-i18n`        | Core adaptive translator (`createTranslator`), `pickMessages`, `mergeMessages`, `hasLocale`, `resolvePath`, `formatMessage`, `formatRichMessage`, deterministic CLDR formatters (`formatDateMedium`, `formatDateLong`, `formatInteger`), routing helpers (`localizeHref`, `stripLocalePrefix`), and strict depth-bounded TypeScript 7 types (`MessageKey<T>`, `NamespaceKey<T>`, `MessageAt<T, P>`). |
-| `fast-i18n/server` | Server Component factory (`createServerI18n`), `getTranslations` / `getT`, `getLocale`, `setRequestLocale`, `getClientMessages`, `getFormatter`, and React 19 `keyRichElement` auto-keying.                                                                                                                                                                                                          |
-| `fast-i18n/client` | `"use client"` context and hooks: `<I18nProvider>`, `<I18nMessages>`, `useTranslations`, `createTypedTranslations`, `useLocale`, `useFormatter`, `createNavigation`, `Link`, `useRouter`, `usePathname`.                                                                                                                                                                                             |
-| `fast-i18n/proxy`  | Next.js 16 `proxy.ts` (`middleware.ts`) locale router (`createLocaleProxy`) with `308` default-locale stripping, `req.nextUrl.clone()` standalone rewrites, unconditional `x-locale` header overwrite, and open-redirect guards.                                                                                                                                                                     |
+| Entrypoint              | Purpose                                                                                                                                                                                                                                                                                                                                                                                              |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next-fast-i18n`        | Core adaptive translator (`createTranslator`), `pickMessages`, `mergeMessages`, `hasLocale`, `resolvePath`, `formatMessage`, `formatRichMessage`, deterministic CLDR formatters (`formatDateMedium`, `formatDateLong`, `formatInteger`), routing helpers (`localizeHref`, `stripLocalePrefix`), and strict depth-bounded TypeScript 7 types (`MessageKey<T>`, `NamespaceKey<T>`, `MessageAt<T, P>`). |
+| `next-fast-i18n/server` | Server Component factory (`createServerI18n`), `getTranslations` / `getT`, `getLocale`, `setRequestLocale`, `getClientMessages`, `getFormatter`, and React 19 `keyRichElement` auto-keying.                                                                                                                                                                                                          |
+| `next-fast-i18n/client` | `"use client"` context and hooks: `<I18nProvider>`, `<I18nMessages>`, `useTranslations`, `createTypedTranslations`, `useLocale`, `useFormatter`, `createNavigation`, `Link`, `useRouter`, `usePathname`.                                                                                                                                                                                             |
+| `next-fast-i18n/proxy`  | Next.js 16 `proxy.ts` (`middleware.ts`) locale router (`createLocaleProxy`) with `308` default-locale stripping, `req.nextUrl.clone()` standalone rewrites, unconditional `x-locale` header overwrite, and open-redirect guards.                                                                                                                                                                     |
 
 ---
 
@@ -95,7 +95,7 @@ export type Messages = typeof enMessages;
 
 ```ts
 // lib/i18n.ts
-import { createServerI18n } from "fast-i18n/server";
+import { createServerI18n } from "next-fast-i18n/server";
 import { DEFAULT_LOCALE, LOCALES, type Messages } from "./config";
 
 export const {
@@ -118,7 +118,7 @@ export const {
 
 ```ts
 // proxy.ts
-import { createLocaleProxy } from "fast-i18n/proxy";
+import { createLocaleProxy } from "next-fast-i18n/proxy";
 import { DEFAULT_LOCALE, LOCALES, TRAILING_SLASH } from "./lib/config";
 
 export const config = {
@@ -161,8 +161,8 @@ Security and Docker standalone behavior built into `createLocaleProxy`:
 
 ```tsx
 // app/[locale]/layout.tsx
-import { hasLocale } from "fast-i18n";
-import { I18nProvider } from "fast-i18n/client";
+import { hasLocale } from "next-fast-i18n";
+import { I18nProvider } from "next-fast-i18n/client";
 import { notFound } from "next/navigation";
 import { DEFAULT_LOCALE, LOCALES, TRAILING_SLASH } from "@/lib/config";
 import { getClientMessages, setRequestLocale } from "@/lib/i18n";
@@ -210,7 +210,7 @@ Keep static content strictly on the server (0 KB client JS), and pass only route
 
 ```tsx
 // app/[locale]/page.tsx
-import { I18nMessages } from "fast-i18n/client";
+import { I18nMessages } from "next-fast-i18n/client";
 import { getClientMessages, getFormatter, getT, setRequestLocale } from "@/lib/i18n";
 import { CostCalculator } from "./_components/cost-calculator";
 
@@ -249,7 +249,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 // lib/navigation.ts
 "use client";
 
-import { createNavigation, createTypedTranslations } from "fast-i18n/client";
+import { createNavigation, createTypedTranslations } from "next-fast-i18n/client";
 import { DEFAULT_LOCALE, LOCALES, type Messages, TRAILING_SLASH } from "./config";
 
 export const useTranslations = createTypedTranslations<Messages>();
@@ -269,7 +269,7 @@ export const { getPathname, Link, localizeHref, stripLocalePrefix, usePathname, 
 `MessageKey<T>`, `NamespaceKey<T>`, and `MessageAt<T, P>` use a bounded recursion depth (`NextDepth = [1, 2, 3, 4, 5, never]`) so TypeScript 7 (`tsgo`) resolves full dot-path autocomplete on large multi-thousand-key JSON dictionaries without hitting `TS2589` ("Type instantiation is excessively deep and possibly infinite").
 
 ```ts
-import type { MessageAt, MessageKey, NamespaceKey } from "fast-i18n";
+import type { MessageAt, MessageKey, NamespaceKey } from "next-fast-i18n";
 import type en from "./messages/en.json";
 
 type AnyNamespace = NamespaceKey<typeof en>; // "nav" | "hero" | "calculator" | ...
@@ -282,10 +282,10 @@ type HeroKey = MessageKey<MessageAt<typeof en, "hero">>; // "title" | "subtitle"
 
 Node/Bun inside minimal Alpine Linux Docker images frequently ships smaller or different ICU data than Chrome/Safari (for example narrow no-break spaces `\u202f` in French numbers or differing abbreviated month periods in German/French). Calling `Intl.DateTimeFormat` or `Intl.NumberFormat` during SSR and hydration triggers React `#418` hydration errors.
 
-`fast-i18n` formats UTC dates and integer grouping with explicit CLDR tables (`en`, `de`, `fr`, `it` with clean fallback):
+`next-fast-i18n` formats UTC dates and integer grouping with explicit CLDR tables (`en`, `de`, `fr`, `it` with clean fallback):
 
 ```ts
-import { formatDateLong, formatDateMedium, formatInteger } from "fast-i18n";
+import { formatDateLong, formatDateMedium, formatInteger } from "next-fast-i18n";
 
 formatDateMedium(new Date("2026-01-05T12:00:00Z"), "de"); // "05.01.2026"
 formatDateMedium(new Date("2026-01-05T12:00:00Z"), "fr"); // "5 janv. 2026"
@@ -308,10 +308,10 @@ Instead, keep the ~10 error strings in a small standalone TypeScript constant (s
 ## Migrating from `next-intl`
 
 1. **Remove `next-intl/plugin`** from `next.config.ts`.
-2. **Replace `createMiddleware` / `defineRouting`** with `createLocaleProxy` from `fast-i18n/proxy` in `proxy.ts` (or `middleware.ts`).
+2. **Replace `createMiddleware` / `defineRouting`** with `createLocaleProxy` from `next-fast-i18n/proxy` in `proxy.ts` (or `middleware.ts`).
 3. **Replace `i18n/request.ts`** with `createServerI18n` in `lib/i18n.ts` and export `getTranslations` / `getT`, `getLocale`, `setRequestLocale`, and `getClientMessages`.
 4. **Replace `<NextIntlClientProvider messages={allMessages}>`** in your root layout with `<I18nProvider messages={await getClientMessages(locale, ["nav", "locale"])}>`, and wrap interactive page islands with `<I18nMessages messages={await getClientMessages(locale, ["islandNs"])}>`.
-5. **Replace `createNavigation` from `next-intl/navigation`** with `createNavigation` from `fast-i18n/client`.
+5. **Replace `createNavigation` from `next-intl/navigation`** with `createNavigation` from `next-fast-i18n/client`.
 6. **Keep your existing JSON message files** (`{var}` interpolation, `{count, plural, =0 {...} one {# ...} other {# ...}}`, and `<tag>...</tag>` rich formatting are 100% compatible).
 
 ---

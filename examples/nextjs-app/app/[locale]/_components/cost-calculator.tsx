@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter } from "fast-i18n/client";
+import { useFormatter } from "next-fast-i18n/client";
 import { useState } from "react";
 import { useTranslations } from "@/lib/navigation";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "fast-i18n/client";
+import { useLocale } from "next-fast-i18n/client";
 import { LOCALES } from "@/lib/config";
 import { Link, usePathname, useTranslations } from "@/lib/navigation";
 

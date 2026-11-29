@@ -1,7 +1,7 @@
-import { hasLocale } from "fast-i18n";
-import { I18nProvider } from "fast-i18n/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { hasLocale } from "next-fast-i18n";
+import { I18nProvider } from "next-fast-i18n/client";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, LOCALES, TRAILING_SLASH } from "@/lib/config";
 import { getClientMessages, getT, setRequestLocale } from "@/lib/i18n";
@@ -9,7 +9,7 @@ import "../globals.css";
 import { LocaleSwitcher } from "./_components/locale-switcher";
 
 export const metadata: Metadata = {
-  title: "fast-i18n Next.js 16 Example",
+  title: "next-fast-i18n Next.js 16 Example",
   description: "Zero-dependency, server-first i18n for Next.js App Router.",
   formatDetection: {
     telephone: false,
@@ -52,7 +52,7 @@ export default async function LocaleLayout({
         >
           <header className="header">
             <div className="header-inner container">
-              <span className="brand">fast-i18n</span>
+              <span className="brand">next-fast-i18n</span>
               <LocaleSwitcher />
             </div>
           </header>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="592" viewBox="0 0 920 592" role="img" aria-label="fast-i18n vs next-intl translation latency benchmark">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="592" viewBox="0 0 920 592" role="img" aria-label="next-fast-i18n vs next-intl translation latency benchmark">
 
   <style>
     :root {
@@ -43,15 +43,15 @@
   <rect x="0.5" y="0.5" width="919" height="591" rx="14" fill="var(--bg)" stroke="var(--border)" />
 
   <!-- Header -->
-  <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: fast-i18n vs next-intl</text>
+  <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: next-fast-i18n vs next-intl</text>
   <text x="28" y="60" fill="var(--muted)" font-size="13">Per-locale render cost across warm, cold translator, true cold JSON, and dynamic ICU workloads (lower is better)</text>
 
   <!-- Legend -->
   <g transform="translate(28, 78)">
     <rect x="0" y="0" width="12" height="12" rx="3" fill="var(--bar-fast)" />
-    <text x="18" y="10.5" fill="var(--text)" font-size="12" font-weight="600">fast-i18n</text>
-    <rect x="102" y="0" width="12" height="12" rx="3" fill="var(--bar-ref)" />
-    <text x="120" y="10.5" fill="var(--muted)" font-size="12">next-intl 4.16.2</text>
+    <text x="18" y="10.5" fill="var(--text)" font-size="12" font-weight="600">next-fast-i18n</text>
+    <rect x="130" y="0" width="12" height="12" rx="3" fill="var(--bar-ref)" />
+    <text x="148" y="10.5" fill="var(--muted)" font-size="12">next-intl 4.16.2</text>
   </g>
 
   

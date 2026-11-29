@@ -1,5 +1,5 @@
 {
-  "name": "fast-i18n-nextjs-example",
+  "name": "next-fast-i18n-nextjs-example",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "fast-i18n": "file:../..",
     "next": "16.4.6",
+    "next-fast-i18n": "file:../..",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

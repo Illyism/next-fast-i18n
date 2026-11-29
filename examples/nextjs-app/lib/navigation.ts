@@ -1,6 +1,6 @@
 "use client";
 
-import { createNavigation, createTypedTranslations } from "fast-i18n/client";
+import { createNavigation, createTypedTranslations } from "next-fast-i18n/client";
 import type { Messages } from "./config";
 import { DEFAULT_LOCALE, LOCALES, TRAILING_SLASH } from "./config";
 

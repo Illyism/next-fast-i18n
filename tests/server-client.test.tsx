@@ -215,7 +215,7 @@ describe("fast-i18n/client", () => {
     expect(html).toContain("en");
 
     expect(() => renderToString(<LocaleProbe />)).toThrow(
-      "fast-i18n client hooks require an enclosing <I18nProvider>",
+      "next-fast-i18n client hooks require an enclosing <I18nProvider>",
     );
   });
 

@@ -158,20 +158,20 @@ function buildLatencySvg(): string {
   const env = results.environment;
   const footerText = `Median of 7 interleaved trials (lower is better) | ${env.pageCallsPerLocale} calls/page x 4 locales | Bun ${env.bunVersion} | next-intl ${env.nextIntlVersion}`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="fast-i18n vs next-intl translation latency benchmark">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="next-fast-i18n vs next-intl translation latency benchmark">
 ${SHARED_STYLE}
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="var(--bg)" stroke="var(--border)" />
 
   <!-- Header -->
-  <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: fast-i18n vs next-intl</text>
+  <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: next-fast-i18n vs next-intl</text>
   <text x="28" y="60" fill="var(--muted)" font-size="13">Per-locale render cost across warm, cold translator, true cold JSON, and dynamic ICU workloads (lower is better)</text>
 
   <!-- Legend -->
   <g transform="translate(28, 78)">
     <rect x="0" y="0" width="12" height="12" rx="3" fill="var(--bar-fast)" />
-    <text x="18" y="10.5" fill="var(--text)" font-size="12" font-weight="600">fast-i18n</text>
-    <rect x="102" y="0" width="12" height="12" rx="3" fill="var(--bar-ref)" />
-    <text x="120" y="10.5" fill="var(--muted)" font-size="12">next-intl ${esc(env.nextIntlVersion)}</text>
+    <text x="18" y="10.5" fill="var(--text)" font-size="12" font-weight="600">next-fast-i18n</text>
+    <rect x="130" y="0" width="12" height="12" rx="3" fill="var(--bar-ref)" />
+    <text x="148" y="10.5" fill="var(--muted)" font-size="12">next-intl ${esc(env.nextIntlVersion)}</text>
   </g>
 
   ${rowsSvg}
@@ -184,8 +184,8 @@ ${SHARED_STYLE}
 
 // ── Chart 2: Bundle Size & RSC Payload Comparison ────────────────────────────
 const SHORT_LABELS: Record<string, string> = {
-  "fast-i18n-client": "fast-i18n/client (provider + hooks + nav)",
-  "fast-i18n-core": "fast-i18n (core only)",
+  "fast-i18n-client": "next-fast-i18n/client (provider + hooks + nav)",
+  "fast-i18n-core": "next-fast-i18n (core only)",
   "fast-i18n-island": "pickMessages() (interactive island)",
   "fast-i18n-shell": "pickMessages() (public shell)",
   "next-intl-core": "next-intl core (no navigation)",
@@ -240,12 +240,12 @@ function buildPayloadSvg(): string {
   const env = results.environment;
   const footerText = `Client JS built with Bun.build --minify (react & next externalized) | RSC payload measured as JSON.stringify + gzip | Bun ${env.bunVersion}`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="fast-i18n vs next-intl client bundle size and RSC payload benchmark">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="next-fast-i18n vs next-intl client bundle size and RSC payload benchmark">
 ${SHARED_STYLE}
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="var(--bg)" stroke="var(--border)" />
 
   <!-- Header -->
-  <text x="24" y="36" fill="var(--text)" font-size="19" font-weight="700">Client Bundle &amp; RSC Flight Payload: fast-i18n vs next-intl</text>
+  <text x="24" y="36" fill="var(--text)" font-size="19" font-weight="700">Client Bundle &amp; RSC Flight Payload: next-fast-i18n vs next-intl</text>
   <text x="24" y="58" fill="var(--muted)" font-size="13">Minified browser JS shipped to client islands and serialized message bytes crossing the RSC boundary (smaller is better)</text>
 
   <!-- Left panel: Client JS -->

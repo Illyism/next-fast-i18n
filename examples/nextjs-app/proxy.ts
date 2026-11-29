@@ -1,4 +1,4 @@
-import { createLocaleProxy } from "fast-i18n/proxy";
+import { createLocaleProxy } from "next-fast-i18n/proxy";
 import { DEFAULT_LOCALE, LOCALES, TRAILING_SLASH } from "./lib/config";
 
 export const config = {

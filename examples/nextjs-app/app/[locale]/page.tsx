@@ -1,4 +1,4 @@
-import { I18nMessages } from "fast-i18n/client";
+import { I18nMessages } from "next-fast-i18n/client";
 import { getClientMessages, getFormatter, getT, setRequestLocale } from "@/lib/i18n";
 import { CostCalculator } from "./_components/cost-calculator";
 

@@ -1,6 +1,6 @@
 {
   "nav": {
-    "brand": "fast-i18n",
+    "brand": "next-fast-i18n",
     "home": "Übersicht",
     "calculator": "Client-Insel",
     "github": "GitHub"
@@ -35,6 +35,6 @@
     "reset": "Auf 1 zurücksetzen"
   },
   "footer": {
-    "note": "Erstellt mit fast-i18n, React 19 und Next.js 16."
+    "note": "Erstellt mit next-fast-i18n, React 19 und Next.js 16."
   }
 }

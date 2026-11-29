@@ -1,5 +1,5 @@
 {
-  "name": "fast-i18n",
+  "name": "next-fast-i18n",
   "version": "0.1.0",
   "description": "Zero-dependency, server-first i18n for Next.js App Router with deterministic CLDR formatting, scoped client payloads, and strict TypeScript 7 types.",
   "keywords": [
@@ -13,13 +13,13 @@
     "zero-dependency",
     "typescript"
   ],
-  "homepage": "https://github.com/Illyism/fast-i18n#readme",
+  "homepage": "https://github.com/Illyism/next-fast-i18n#readme",
   "bugs": {
-    "url": "https://github.com/Illyism/fast-i18n/issues"
+    "url": "https://github.com/Illyism/next-fast-i18n/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Illyism/fast-i18n.git"
+    "url": "git+https://github.com/Illyism/next-fast-i18n.git"
   },
   "license": "MIT",
   "author": "Ilias Ism <https://il.ly>",

@@ -21,7 +21,7 @@ import type {
 
 /**
  * React 19 warns when array children from t.rich() contain elements without keys.
- * Pass this as `wrapRichNode` (wired automatically by fast-i18n/server and fast-i18n/client).
+ * Pass this as `wrapRichNode` (wired automatically by next-fast-i18n/server and next-fast-i18n/client).
  */
 export function keyRichElement(node: unknown, index: number): unknown {
   return isValidElement(node) && node.key === null ? cloneElement(node, { key: index }) : node;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Reproducible benchmark suite: next-intl vs fast-i18n.
+ * Reproducible benchmark suite: next-intl vs next-fast-i18n.
  * Run: bun run bench
  */
 import fs from "node:fs";
