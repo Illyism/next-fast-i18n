@@ -44,7 +44,7 @@
 
   <!-- Header -->
   <text x="24" y="36" fill="var(--text)" font-size="19" font-weight="700">Client Bundle &amp; RSC Flight Payload: next-fast-i18n vs next-intl</text>
-  <text x="24" y="58" fill="var(--muted)" font-size="13">Minified browser JS shipped to client islands and serialized message bytes crossing the RSC boundary (smaller is better)</text>
+  <text x="24" y="58" fill="var(--muted)" font-size="13">Browser JS and serialized RSC message bytes (smaller is better)</text>
 
   <!-- Left panel: Client JS -->
   <rect x="24" y="78" width="424" height="308" rx="10" fill="var(--surface)" stroke="var(--border)" />

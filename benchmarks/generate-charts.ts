@@ -1,8 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Generates publication-grade SVG benchmark charts from benchmarks/results.json.
- * Readable in both GitHub light mode and GitHub dark mode via prefers-color-scheme
- * with clean explicit card frames and zero text overlap.
+ * Generates SVG benchmark charts from benchmarks/results.json.
+ * Supports GitHub light and dark mode via prefers-color-scheme.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -164,7 +163,7 @@ ${SHARED_STYLE}
 
   <!-- Header -->
   <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: next-fast-i18n vs next-intl</text>
-  <text x="28" y="60" fill="var(--muted)" font-size="13">Per-locale render cost across warm, cold translator, true cold JSON, and dynamic ICU workloads (lower is better)</text>
+  <text x="28" y="60" fill="var(--muted)" font-size="13">Median microseconds per locale across 6 workloads (lower is better)</text>
 
   <!-- Legend -->
   <g transform="translate(28, 78)">
@@ -246,7 +245,7 @@ ${SHARED_STYLE}
 
   <!-- Header -->
   <text x="24" y="36" fill="var(--text)" font-size="19" font-weight="700">Client Bundle &amp; RSC Flight Payload: next-fast-i18n vs next-intl</text>
-  <text x="24" y="58" fill="var(--muted)" font-size="13">Minified browser JS shipped to client islands and serialized message bytes crossing the RSC boundary (smaller is better)</text>
+  <text x="24" y="58" fill="var(--muted)" font-size="13">Browser JS and serialized RSC message bytes (smaller is better)</text>
 
   <!-- Left panel: Client JS -->
   <rect x="${leftX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="10" fill="var(--surface)" stroke="var(--border)" />

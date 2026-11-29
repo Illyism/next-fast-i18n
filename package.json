@@ -1,7 +1,7 @@
 {
   "name": "next-fast-i18n",
   "version": "0.1.0",
-  "description": "Zero-dependency, server-first i18n for Next.js App Router with deterministic CLDR formatting, scoped client payloads, and strict TypeScript 7 types.",
+  "description": "Zero-dependency i18n for Next.js App Router with scoped client payloads, deterministic CLDR formatting, and TypeScript 7 types.",
   "keywords": [
     "i18n",
     "internationalization",

@@ -44,7 +44,7 @@
 
   <!-- Header -->
   <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: next-fast-i18n vs next-intl</text>
-  <text x="28" y="60" fill="var(--muted)" font-size="13">Per-locale render cost across warm, cold translator, true cold JSON, and dynamic ICU workloads (lower is better)</text>
+  <text x="28" y="60" fill="var(--muted)" font-size="13">Median microseconds per locale across 6 workloads (lower is better)</text>
 
   <!-- Legend -->
   <g transform="translate(28, 78)">
