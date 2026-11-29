@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="436" viewBox="0 0 920 436" role="img" aria-label="fast-i18n vs next-intl client bundle size and RSC payload benchmark">
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --track: #e9eff5;
+      --bar-ref: #94a3b8;
+      --bar-fast: #0284c7;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --badge-green-bg: #dcfce7;
+      --badge-green-text: #15803d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #f0f6fc;
+        --muted: #9ca3af;
+        --subtle: #8b949e;
+        --track: #1f2937;
+        --bar-ref: #64748b;
+        --bar-fast: #38bdf8;
+        --badge-bg: #0c4a6e;
+        --badge-text: #bae6fd;
+        --badge-green-bg: #14532d;
+        --badge-green-text: #86efac;
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="919" height="435" rx="14" fill="var(--bg)" stroke="var(--border)" />
+
+  <!-- Header -->
+  <text x="24" y="36" fill="var(--text)" font-size="19" font-weight="700">Client Bundle &amp; RSC Flight Payload: fast-i18n vs next-intl</text>
+  <text x="24" y="58" fill="var(--muted)" font-size="13">Minified browser JS shipped to client islands and serialized message bytes crossing the RSC boundary (smaller is better)</text>
+
+  <!-- Left panel: Client JS -->
+  <rect x="24" y="78" width="424" height="308" rx="10" fill="var(--surface)" stroke="var(--border)" />
+  <text x="46" y="106" fill="var(--text)" font-size="14" font-weight="700">Client JS Bundle (minified + gzip)</text>
+  <text x="46" y="123" fill="var(--subtle)" font-size="11.5">Provider, hooks, and localized navigation</text>
+  
+    <g transform="translate(46, 136)">
+      <text x="0" y="12" fill="var(--muted)" font-size="12" font-weight="500">next-intl (provider + hooks + nav)</text>
+      
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--bar-ref)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">53.0 KB min  |  16.9 KB gz</text>
+    </g>
+
+    <g transform="translate(46, 196)">
+      <text x="0" y="12" fill="var(--muted)" font-size="12" font-weight="500">next-intl core (no navigation)</text>
+      
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="330" height="14" rx="4" fill="var(--bar-ref)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">46.0 KB min  |  14.2 KB gz</text>
+    </g>
+
+    <g transform="translate(46, 256)">
+      <text x="0" y="12" fill="var(--text)" font-size="12" font-weight="600">fast-i18n/client (provider + hooks + nav)</text>
+      <rect x="326" y="-1" width="54" height="18" rx="9" fill="var(--badge-green-bg)" />
+      <text x="353" y="11.5" text-anchor="middle" fill="var(--badge-green-text)" font-size="11" font-weight="700" class="mono">-82%</text>
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="69" height="14" rx="4" fill="var(--bar-fast)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">9.6 KB min  |  3.7 KB gz</text>
+    </g>
+
+    <g transform="translate(46, 316)">
+      <text x="0" y="12" fill="var(--text)" font-size="12" font-weight="600">fast-i18n (core only)</text>
+      <rect x="326" y="-1" width="54" height="18" rx="9" fill="var(--badge-green-bg)" />
+      <text x="353" y="11.5" text-anchor="middle" fill="var(--badge-green-text)" font-size="11" font-weight="700" class="mono">-87%</text>
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="49" height="14" rx="4" fill="var(--bar-fast)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">6.8 KB min  |  2.8 KB gz</text>
+    </g>
+
+  <!-- Right panel: RSC Payload -->
+  <rect x="472" y="78" width="424" height="308" rx="10" fill="var(--surface)" stroke="var(--border)" />
+  <text x="494" y="106" fill="var(--text)" font-size="14" font-weight="700">RSC Messages Payload (JSON + gzip)</text>
+  <text x="494" y="123" fill="var(--subtle)" font-size="11.5">Full dictionary vs scoped pickMessages() slices</text>
+  
+    <g transform="translate(494, 136)">
+      <text x="0" y="12" fill="var(--muted)" font-size="12" font-weight="500">Full dictionary (en, 15 namespaces)</text>
+      
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="350" height="14" rx="4" fill="var(--bar-ref)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">67.2 KB min  |  5.8 KB gz</text>
+    </g>
+
+    <g transform="translate(494, 196)">
+      <text x="0" y="12" fill="var(--muted)" font-size="12" font-weight="500">Full dictionary (fr, 15 namespaces)</text>
+      
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--bar-ref)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">72.9 KB min  |  6.1 KB gz</text>
+    </g>
+
+    <g transform="translate(494, 256)">
+      <text x="0" y="12" fill="var(--text)" font-size="12" font-weight="600">pickMessages() (interactive island)</text>
+      <rect x="326" y="-1" width="54" height="18" rx="9" fill="var(--badge-green-bg)" />
+      <text x="353" y="11.5" text-anchor="middle" fill="var(--badge-green-text)" font-size="11" font-weight="700" class="mono">-99%</text>
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="8" height="14" rx="4" fill="var(--bar-fast)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">0.5 KB min  |  0.3 KB gz</text>
+    </g>
+
+    <g transform="translate(494, 316)">
+      <text x="0" y="12" fill="var(--text)" font-size="12" font-weight="600">pickMessages() (public shell)</text>
+      <rect x="326" y="-1" width="54" height="18" rx="9" fill="var(--badge-green-bg)" />
+      <text x="353" y="11.5" text-anchor="middle" fill="var(--badge-green-text)" font-size="11" font-weight="700" class="mono">-99%</text>
+      <rect x="0" y="21" width="380" height="14" rx="4" fill="var(--track)" />
+      <rect x="0" y="21" width="8" height="14" rx="4" fill="var(--bar-fast)" />
+      <text x="0" y="49" fill="var(--subtle)" font-size="11" class="mono">0.7 KB min  |  0.3 KB gz</text>
+    </g>
+
+  <!-- Footer -->
+  <text x="24" y="418" fill="var(--subtle)" font-size="11">Client JS built with Bun.build --minify (react &amp; next externalized) | RSC payload measured as JSON.stringify + gzip | Bun 1.4.5</text>
+</svg>

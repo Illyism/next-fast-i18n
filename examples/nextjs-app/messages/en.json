@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "brand": "fast-i18n",
+    "home": "Overview",
+    "calculator": "Client Island",
+    "github": "GitHub"
+  },
+  "locale": {
+    "label": "Language",
+    "en": "EN",
+    "de": "DE",
+    "fr": "FR"
+  },
+  "hero": {
+    "eyebrow": "Next.js 16 App Router Example",
+    "title": "Server-first i18n with zero runtime dependencies",
+    "subtitle": "Static sections render strictly on the server with getT(). Only the small interactive client island below receives scoped messages via pickMessages().",
+    "richNote": "Read the <docs>architecture notes</docs> or inspect <proxy>proxy.ts</proxy> for 308 canonical routing."
+  },
+  "serverSection": {
+    "heading": "Rendered on the server (0 KB client JS)",
+    "dateLabel": "Deterministic CLDR UTC date",
+    "dateLongLabel": "Long date format",
+    "integerLabel": "Locale-grouped integer",
+    "pluralLabel": "Server plural example",
+    "pluralValue": "{count, plural, =0 {No locales active} one {# locale active} other {# locales active}}",
+    "hydrationNote": "Explicit CLDR lookup tables produce identical output on Alpine Linux containers and every browser, preventing React #418 hydration mismatches."
+  },
+  "calculator": {
+    "heading": "Interactive Client Island",
+    "description": "Only the calculator namespace crosses the RSC boundary via I18nMessages.",
+    "seatsLabel": "Team seats",
+    "summary": "{count, plural, =0 {No seats selected yet} one {# seat selected at {price} / month} other {# seats selected at {price} / month}}",
+    "requestsLabel": "Estimated monthly requests: {requests}",
+    "reset": "Reset to 1"
+  },
+  "footer": {
+    "note": "Built with fast-i18n, React 19, and Next.js 16."
+  }
+}

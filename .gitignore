@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.DS_Store
+.tmp-*
+examples/nextjs-app/node_modules/
+examples/nextjs-app/.next/
+examples/nextjs-app/out/
+examples/nextjs-app/next-env.d.ts
+examples/nextjs-app/*.tsbuildinfo

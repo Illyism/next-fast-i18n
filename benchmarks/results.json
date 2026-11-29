@@ -1,0 +1,151 @@
+{
+  "environment": {
+    "arch": "arm64",
+    "bunVersion": "1.4.5",
+    "nextIntlVersion": "4.16.2",
+    "pageCallsPerLocale": 663,
+    "platform": "darwin",
+    "reactVersion": "19.3.1",
+    "timestamp": "2026-11-29T04:23:37.669Z"
+  },
+  "bundles": [
+    {
+      "gzBytes": 17305,
+      "id": "next-intl-full",
+      "label": "next-intl (provider + hooks + nav)",
+      "rawBytes": 54249,
+      "reductionPct": 0
+    },
+    {
+      "gzBytes": 14555,
+      "id": "next-intl-core",
+      "label": "next-intl core (no navigation)",
+      "rawBytes": 47066,
+      "reductionPct": 13.2
+    },
+    {
+      "gzBytes": 3829,
+      "id": "fast-i18n-client",
+      "label": "fast-i18n/client (provider + hooks + nav)",
+      "rawBytes": 9827,
+      "reductionPct": 81.9
+    },
+    {
+      "gzBytes": 2841,
+      "id": "fast-i18n-core",
+      "label": "fast-i18n (core only)",
+      "rawBytes": 6938,
+      "reductionPct": 87.2
+    }
+  ],
+  "latency": [
+    {
+      "fastMaxUs": 10.51,
+      "fastMinUs": 7.24,
+      "fastUs": 8.71,
+      "id": "W1",
+      "name": "Full Page - Warm (663 keys/locale, median of 7)",
+      "nextIntlMaxUs": 243.15,
+      "nextIntlMinUs": 231.77,
+      "nextIntlUs": 236.36,
+      "shortLabel": "W1  Full Page (Warm)",
+      "speedup": 27.1,
+      "subtitle": "663 calls/locale"
+    },
+    {
+      "fastMaxUs": 8.51,
+      "fastMinUs": 7.36,
+      "fastUs": 8.22,
+      "id": "W2",
+      "name": "Full Page - Cold Translator / Warm Dict (663 keys/locale, median of 7)",
+      "nextIntlMaxUs": 341.82,
+      "nextIntlMinUs": 308.61,
+      "nextIntlUs": 321.83,
+      "shortLabel": "W2  Cold Translator",
+      "speedup": 39.2,
+      "subtitle": "Warm dict, new instance"
+    },
+    {
+      "fastMaxUs": 36.17,
+      "fastMinUs": 32.71,
+      "fastUs": 33.13,
+      "id": "W3",
+      "name": "Full Page - True Cold (fresh JSON + translator, median of 7)",
+      "nextIntlMaxUs": 322.53,
+      "nextIntlMinUs": 282.2,
+      "nextIntlUs": 302,
+      "shortLabel": "W3  Full Page (True Cold)",
+      "speedup": 9.1,
+      "subtitle": "Fresh JSON.parse each run"
+    },
+    {
+      "fastMaxUs": 1.47,
+      "fastMinUs": 1.22,
+      "fastUs": 1.33,
+      "id": "W4",
+      "name": "Sparse 5-Key Component - True Cold (fresh JSON, median of 7)",
+      "nextIntlMaxUs": 27.76,
+      "nextIntlMinUs": 25.46,
+      "nextIntlUs": 25.9,
+      "shortLabel": "W4  Sparse 5-Key (Cold)",
+      "speedup": 19.5,
+      "subtitle": "Small client island"
+    },
+    {
+      "fastMaxUs": 1.23,
+      "fastMinUs": 0.87,
+      "fastUs": 1.21,
+      "id": "W5",
+      "name": "Dynamic Plurals + Rich + Raw - Warm (14 calls/locale, median of 7)",
+      "nextIntlMaxUs": 37.7,
+      "nextIntlMinUs": 31.74,
+      "nextIntlUs": 34.32,
+      "shortLabel": "W5  Plurals + Rich (Warm)",
+      "speedup": 28.4,
+      "subtitle": "14 dynamic calls/locale"
+    },
+    {
+      "fastMaxUs": 6.16,
+      "fastMinUs": 4.66,
+      "fastUs": 5.64,
+      "id": "W6",
+      "name": "Dynamic Plurals + Rich + Raw - True Cold (14 calls/locale, median of 7)",
+      "nextIntlMaxUs": 160.17,
+      "nextIntlMinUs": 150.38,
+      "nextIntlUs": 155.98,
+      "shortLabel": "W6  Plurals + Rich (Cold)",
+      "speedup": 27.7,
+      "subtitle": "Fresh JSON + ICU compile"
+    }
+  ],
+  "payloads": [
+    {
+      "gzBytes": 5955,
+      "id": "next-intl-en",
+      "label": "Full dictionary (en, all 15 namespaces)",
+      "rawBytes": 68846,
+      "reductionPct": 0
+    },
+    {
+      "gzBytes": 6203,
+      "id": "next-intl-fr",
+      "label": "Full dictionary (fr, all 15 namespaces)",
+      "rawBytes": 74641,
+      "reductionPct": -8.4
+    },
+    {
+      "gzBytes": 344,
+      "id": "fast-i18n-island",
+      "label": "fast-i18n pickMessages() (interactive island)",
+      "rawBytes": 562,
+      "reductionPct": 99.2
+    },
+    {
+      "gzBytes": 288,
+      "id": "fast-i18n-shell",
+      "label": "fast-i18n pickMessages() (public shell)",
+      "rawBytes": 708,
+      "reductionPct": 99
+    }
+  ]
+}

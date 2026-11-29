@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "brand": "fast-i18n",
+    "home": "Aperçu",
+    "calculator": "Îlot client",
+    "github": "GitHub"
+  },
+  "locale": {
+    "label": "Langue",
+    "en": "EN",
+    "de": "DE",
+    "fr": "FR"
+  },
+  "hero": {
+    "eyebrow": "Exemple Next.js 16 App Router",
+    "title": "i18n server-first sans dépendance d'exécution",
+    "subtitle": "Les sections statiques sont rendues sur le serveur avec getT(). Seul le petit îlot client interactif ci-dessous reçoit ses messages via pickMessages().",
+    "richNote": "Consultez les <docs>notes d'architecture</docs> ou inspectez <proxy>proxy.ts</proxy> pour le routage canonique 308."
+  },
+  "serverSection": {
+    "heading": "Rendu sur le serveur (0 Ko de JS client)",
+    "dateLabel": "Date UTC CLDR déterministe",
+    "dateLongLabel": "Format de date long",
+    "integerLabel": "Entier formaté selon la locale",
+    "pluralLabel": "Exemple de pluriel serveur",
+    "pluralValue": "{count, plural, =0 {Aucune langue active} one {# langue active} other {# langues actives}}",
+    "hydrationNote": "Les tables CLDR explicites produisent exactement le même résultat sur Alpine Linux et sur tous les navigateurs, évitant l'erreur React #418."
+  },
+  "calculator": {
+    "heading": "Îlot client interactif",
+    "description": "Seul l'espace de noms calculator traverse la frontière RSC via I18nMessages.",
+    "seatsLabel": "Sièges d'équipe",
+    "summary": "{count, plural, =0 {Aucun siège sélectionné} one {# siège sélectionné à {price} / mois} other {# sièges sélectionnés à {price} / mois}}",
+    "requestsLabel": "Requêtes mensuelles estimées : {requests}",
+    "reset": "Réinitialiser à 1"
+  },
+  "footer": {
+    "note": "Construit avec fast-i18n, React 19 et Next.js 16."
+  }
+}

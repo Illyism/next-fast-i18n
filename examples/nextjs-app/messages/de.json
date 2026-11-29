@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "brand": "fast-i18n",
+    "home": "Übersicht",
+    "calculator": "Client-Insel",
+    "github": "GitHub"
+  },
+  "locale": {
+    "label": "Sprache",
+    "en": "EN",
+    "de": "DE",
+    "fr": "FR"
+  },
+  "hero": {
+    "eyebrow": "Next.js 16 App Router Beispiel",
+    "title": "Server-first i18n ohne Laufzeit-Abhängigkeiten",
+    "subtitle": "Statische Abschnitte werden vollständig auf dem Server mit getT() gerendert. Nur die kleine interaktive Client-Insel unten erhält per pickMessages() ihre Übersetzungen.",
+    "richNote": "Lies die <docs>Architektur-Notizen</docs> oder prüfe <proxy>proxy.ts</proxy> für kanonisches 308-Routing."
+  },
+  "serverSection": {
+    "heading": "Auf dem Server gerendert (0 KB Client-JS)",
+    "dateLabel": "Deterministisches CLDR-UTC-Datum",
+    "dateLongLabel": "Langes Datumsformat",
+    "integerLabel": "Lokal gruppierte Ganzzahl",
+    "pluralLabel": "Server-Plural-Beispiel",
+    "pluralValue": "{count, plural, =0 {Keine Sprachen aktiv} one {# Sprache aktiv} other {# Sprachen aktiv}}",
+    "hydrationNote": "Explizite CLDR-Tabellen liefern auf Alpine-Linux-Containern und in jedem Browser identische Ausgaben ohne React-#418-Fehler."
+  },
+  "calculator": {
+    "heading": "Interaktive Client-Insel",
+    "description": "Nur der Namespace calculator überquert via I18nMessages die RSC-Grenze.",
+    "seatsLabel": "Team-Plätze",
+    "summary": "{count, plural, =0 {Noch kein Platz ausgewählt} one {# Platz ausgewählt für {price} / Monat} other {# Plätze ausgewählt für {price} / Monat}}",
+    "requestsLabel": "Geschätzte monatliche Anfragen: {requests}",
+    "reset": "Auf 1 zurücksetzen"
+  },
+  "footer": {
+    "note": "Erstellt mit fast-i18n, React 19 und Next.js 16."
+  }
+}

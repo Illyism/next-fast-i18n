@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="592" viewBox="0 0 920 592" role="img" aria-label="fast-i18n vs next-intl translation latency benchmark">
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --track: #e9eff5;
+      --bar-ref: #94a3b8;
+      --bar-fast: #0284c7;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --badge-green-bg: #dcfce7;
+      --badge-green-text: #15803d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #f0f6fc;
+        --muted: #9ca3af;
+        --subtle: #8b949e;
+        --track: #1f2937;
+        --bar-ref: #64748b;
+        --bar-fast: #38bdf8;
+        --badge-bg: #0c4a6e;
+        --badge-text: #bae6fd;
+        --badge-green-bg: #14532d;
+        --badge-green-text: #86efac;
+      }
+    }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="919" height="591" rx="14" fill="var(--bg)" stroke="var(--border)" />
+
+  <!-- Header -->
+  <text x="28" y="38" fill="var(--text)" font-size="19" font-weight="700">Translation Latency: fast-i18n vs next-intl</text>
+  <text x="28" y="60" fill="var(--muted)" font-size="13">Per-locale render cost across warm, cold translator, true cold JSON, and dynamic ICU workloads (lower is better)</text>
+
+  <!-- Legend -->
+  <g transform="translate(28, 78)">
+    <rect x="0" y="0" width="12" height="12" rx="3" fill="var(--bar-fast)" />
+    <text x="18" y="10.5" fill="var(--text)" font-size="12" font-weight="600">fast-i18n</text>
+    <rect x="102" y="0" width="12" height="12" rx="3" fill="var(--bar-ref)" />
+    <text x="120" y="10.5" fill="var(--muted)" font-size="12">next-intl 4.16.2</text>
+  </g>
+
+  
+  
+  <g transform="translate(0, 104)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W1  Full Page (Warm)</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">663 calls/locale</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">236 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="16" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">8.7 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">27.1x faster</text>
+  </g>
+
+  <line x1="28" y1="178" x2="892" y2="178" stroke="var(--border)" stroke-width="1" />
+  <g transform="translate(0, 178)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W2  Cold Translator</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">Warm dict, new instance</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">322 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="11" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">8.2 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">39.2x faster</text>
+  </g>
+
+  <line x1="28" y1="252" x2="892" y2="252" stroke="var(--border)" stroke-width="1" />
+  <g transform="translate(0, 252)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W3  Full Page (True Cold)</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">Fresh JSON.parse each run</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">302 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="47" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">33.1 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">9.1x faster</text>
+  </g>
+
+  <line x1="28" y1="326" x2="892" y2="326" stroke="var(--border)" stroke-width="1" />
+  <g transform="translate(0, 326)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W4  Sparse 5-Key (Cold)</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">Small client island</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">25.9 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="22" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">1.3 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">19.5x faster</text>
+  </g>
+
+  <line x1="28" y1="400" x2="892" y2="400" stroke="var(--border)" stroke-width="1" />
+  <g transform="translate(0, 400)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W5  Plurals + Rich (Warm)</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">14 dynamic calls/locale</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">34.3 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="15" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">1.2 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">28.4x faster</text>
+  </g>
+
+  <line x1="28" y1="474" x2="892" y2="474" stroke="var(--border)" stroke-width="1" />
+  <g transform="translate(0, 474)">
+    <text x="28" y="30" fill="var(--text)" font-size="13.5" font-weight="600">W6  Plurals + Rich (Cold)</text>
+    <text x="28" y="49" fill="var(--subtle)" font-size="11.5">Fresh JSON + ICU compile</text>
+
+    <!-- next-intl bar -->
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="14" width="430" height="18" rx="4" fill="var(--bar-ref)" />
+    <text x="688" y="27.5" fill="var(--muted)" font-size="12" class="mono">156 µs</text>
+
+    <!-- fast-i18n bar -->
+    <rect x="242" y="39" width="430" height="18" rx="4" fill="var(--track)" />
+    <rect x="242" y="39" width="16" height="18" rx="4" fill="var(--bar-fast)" />
+    <text x="688" y="52.5" fill="var(--text)" font-size="12" font-weight="700" class="mono">5.6 µs</text>
+
+    <!-- Speedup pill -->
+    <rect x="786" y="22" width="106" height="28" rx="14" fill="var(--badge-bg)" />
+    <text x="839" y="40.5" text-anchor="middle" fill="var(--badge-text)" font-size="12" font-weight="700" class="mono">27.7x faster</text>
+  </g>
+
+  <line x1="28" y1="548" x2="892" y2="548" stroke="var(--border)" stroke-width="1" />
+  <text x="28" y="575" fill="var(--subtle)" font-size="11">Median of 7 interleaved trials (lower is better) | 663 calls/page x 4 locales | Bun 1.4.5 | next-intl 4.16.2</text>
+</svg>

@@ -1,0 +1,92 @@
+{
+  "name": "fast-i18n",
+  "version": "0.1.0",
+  "description": "Zero-dependency, server-first i18n for Next.js App Router with deterministic CLDR formatting, scoped client payloads, and strict TypeScript 7 types.",
+  "keywords": [
+    "i18n",
+    "internationalization",
+    "nextjs",
+    "next-app-router",
+    "react-server-components",
+    "next-intl",
+    "fast",
+    "zero-dependency",
+    "typescript"
+  ],
+  "homepage": "https://github.com/Illyism/fast-i18n#readme",
+  "bugs": {
+    "url": "https://github.com/Illyism/fast-i18n/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Illyism/fast-i18n.git"
+  },
+  "license": "MIT",
+  "author": "Ilias Ism <https://il.ly>",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./proxy": {
+      "types": "./dist/proxy.d.ts",
+      "import": "./dist/proxy.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "bench": "bun benchmarks/bench.ts && bun benchmarks/generate-charts.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check": "bun run lint && bun run typecheck && bun test && bun run build",
+    "fix": "ultracite fix",
+    "lint": "ultracite check",
+    "prepublishOnly": "bun run check",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "next": "16.4.6",
+    "next-intl": "4.16.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.1"
+  },
+  "peerDependencies": {
+    "next": ">=15.0.0",
+    "react": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
