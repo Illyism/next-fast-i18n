@@ -1,13 +1,33 @@
 # next-fast-i18n
 
-Zero-dependency, server-first internationalization for **Next.js App Router** (Next.js 15/16, React 19, TypeScript 7).
+[![CI](https://github.com/Illyism/next-fast-i18n/actions/workflows/ci.yml/badge.svg)](https://github.com/Illyism/next-fast-i18n/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/next-fast-i18n)](https://www.npmjs.com/package/next-fast-i18n)
+[![license](https://img.shields.io/npm/l/next-fast-i18n)](./LICENSE)
+[![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](./package.json)
+
+Zero-dependency, server-first internationalization for **Next.js App Router** (Next.js 15/16, React 19, TypeScript 7). A lightweight, drop-in-style alternative to `next-intl` built for speed, tiny RSC payloads, and zero hydration mismatches.
 
 - **27x to 39x faster** warm and cold-translator rendering than `next-intl` (9.1x to 28x faster even on fresh `JSON.parse` cold starts)
 - **-82% client JS** (`3.74 KB` gzip vs `16.90 KB` gzip for provider + hooks + navigation; `2.77 KB` gzip core only)
 - **-99% RSC Flight payload** by shipping only the exact namespaces each client island needs via `pickMessages()` and `<I18nMessages>`
-- **Zero React `#418` hydration drift** with deterministic CLDR UTC date and integer formatters that produce identical output on Alpine Linux containers and every browser
+- **Zero React `#418` hydration drift** with deterministic CLDR UTC date and integer formatters that produce identical output on Alpine Linux Docker containers and every browser
 - **Clean `308` URL-only routing** via Next.js 16 `proxy.ts` (`middleware.ts`) with zero `next-intl/plugin`, zero `307` cookie/Accept-Language redirects, unconditional `x-locale` anti-spoofing, and protocol-relative open-redirect protection
 - **Zero runtime dependencies** (`next` and `react` are optional peer dependencies)
+
+Built and battle-tested in production on [AgenturScout](https://agenturscout.ch) by [Magicspace](https://magicspace.agency).
+
+---
+
+## Why We Built `next-fast-i18n`
+
+While optimizing [AgenturScout](https://agenturscout.ch) (a multilingual Next.js 16 App Router directory in German, English, and French) and client web apps at [Magicspace](https://magicspace.agency), we kept hitting four recurring bottlenecks with traditional Next.js i18n setups:
+
+1. **RSC Flight payload bloat**: Passing an entire locale dictionary into `<NextIntlClientProvider>` serialized 60 to 90 KB of JSON into every HTML response, even when interactive client islands only read 5 to 15 keys.
+2. **Runtime ICU overhead**: Re-parsing ICU syntax and allocating formatters on cold renders added measurable server CPU time on pages with hundreds of translation calls.
+3. **Alpine Linux vs browser React `#418` hydration errors**: Minimal Docker images often ship different ICU data than Chrome and Safari (for example narrow no-break spaces `\u202f` in French numbers or abbreviated month periods in German/French), breaking hydration on dates and grouped integers.
+4. **Unexpected middleware redirects and bundle plugins**: `Accept-Language` and `NEXT_LOCALE` cookie `307` redirects, `Link` alternate header bloat, and build-time `next-intl/plugin` wrappers complicated Docker standalone deployments and SEO canonicalization.
+
+`next-fast-i18n` solves all four in ~600 lines of strict, zero-dependency TypeScript.
 
 ---
 
@@ -51,6 +71,34 @@ Reproduce these exact numbers and regenerate the SVG charts on your machine:
 bun run build
 bun run bench
 ```
+
+---
+
+## How It Works Under the Hood
+
+- **Adaptive WeakMap slot cache (`FLATTEN_MISS_THRESHOLD = 12`)**: Small client components that read 3 to 5 keys perform direct dot-path lookups without paying the upfront cost of flattening a large JSON dictionary. Once a dictionary hits 12 distinct misses (like a full Server Component page), it flattens once into a `Map` and switches to O(1) lookups.
+- **Lazy zero-AST descriptor compiler**: Plain strings return straight from the slot map with zero parsing. Dynamic strings (`{var}`, ICU plurals `=0`/`one`/`other`/`#`, and `<tag>` rich text) compile once into compact literal and expression arrays stored in the `WeakMap` bucket, while taking the locale dynamically at execution time so buckets remain safe even across locales.
+- **Prototype-safe resolution and merging**: `resolvePath`, `pickMessages`, and `mergeMessages` check `Object.hasOwn` and explicitly ignore `__proto__`, `constructor`, and `prototype` segments.
+- **Depth-bounded TypeScript 7 (`tsgo`) types**: `MessageKey<T>` and `NamespaceKey<T>` cap recursion at depth 6 (`NextDepth = [1, 2, 3, 4, 5, never]`) so large nested JSON dictionaries get full autocomplete without triggering `TS2589`.
+
+---
+
+## `next-fast-i18n` vs `next-intl`: Honest Trade-Offs
+
+| Capability                                                         | `next-fast-i18n`                             | `next-intl`                     |
+| :----------------------------------------------------------------- | :------------------------------------------- | :------------------------------ |
+| Runtime dependencies                                               | **0**                                        | `@formatjs/*`, `use-intl`, etc. |
+| Client bundle (provider + hooks + nav)                             | **3.74 KB gzip**                             | 16.90 KB gzip                   |
+| Next.js config plugin required                                     | **No**                                       | Yes (`createNextIntlPlugin`)    |
+| Scoped client message merging                                      | Built-in (`pickMessages` + `<I18nMessages>`) | Manual slicing                  |
+| Deterministic Alpine-safe CLDR dates/ints                          | Built-in (`en`, `de`, `fr`, `it`)            | Relies on host `Intl` ICU build |
+| `{var}`, ICU plurals (`=N`, `one`, `other`, `#`), `t.rich()`       | Yes (React 19 auto-keyed)                    | Yes                             |
+| Full ICU (`selectordinal`, Slavic/Arabic 6-form plurals, `useNow`) | No                                           | **Yes**                         |
+| Per-locale translated pathnames (`/about` vs `/ueber-uns`)         | Manual / app-level                           | **Built-in**                    |
+
+**When to use `next-fast-i18n`**: Most Next.js App Router SaaS, marketing, editorial, and directory sites using Western European / English locales where server speed, minimal client JS, tiny RSC payloads, clean `308` SEO routing, and zero React `#418` hydration drift matter most.
+
+**When to stick with `next-intl`**: Apps that require full 6-category CLDR pluralization (Arabic, Polish, Russian), `selectordinal`, live relative time (`useNow`), or built-in translated URL slugs per route.
 
 ---
 
@@ -327,6 +375,10 @@ bun run dev
 ```
 
 ---
+
+## Credits
+
+Extracted from real production workloads powering [AgenturScout](https://agenturscout.ch) and built by the team at [Magicspace](https://magicspace.agency).
 
 ## License
 
