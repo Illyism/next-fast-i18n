@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { createTranslator as createNextIntlTranslator } from "next-intl";
+import {
+  createFormatter as createNextIntlFormatter,
+  createTranslator as createNextIntlTranslator,
+} from "next-intl";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import type { MessageAt, MessageDictionary, MessageKey, NamespaceKey } from "../src/index.js";
 import {
+  createFormatter,
   createTranslator,
   formatDateLong,
   formatDateMedium,
@@ -366,5 +370,149 @@ describe("fast-i18n core translator", () => {
     expect(validNs).toBe("nested.extra");
     expect(validCommon).toBe("greeting");
     expect(deepNs).toBe("l1.l2.l3.l4.l5");
+  });
+
+  test("matches next-intl across 12 locales on full ICU (6-form plurals, offset, select, selectordinal, number/date/time, escaping, nested rich)", () => {
+    const icuMessages: MessageDictionary = {
+      apostrophe: "It's a sunny day",
+      doubleApostrophe: "It''s a sunny day",
+      escapedBrace: "'{'literal'}'",
+      escapedRange: "'{notVar} stays literal' and {var}",
+      pluralOffset:
+        "{count, plural, offset:1 =0 {Nobody} =1 {You} one {You and # other} other {You and # others}}",
+      pluralAr:
+        "{count, plural, zero {لا يوجد} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصراً} other {# عنصر}}",
+      pluralPl: "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+      pluralRu: "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
+      pluralFr: "{count, plural, one {# élément} many {# d''éléments} other {# éléments}}",
+      select: "{gender, select, male {He} female {She} other {They}} joined",
+      selectNested:
+        "{gender, select, male {{count, plural, one {He has # item} other {He has # items}}} other {{count, plural, one {They have # item} other {They have # items}}}}",
+      ordinal: "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place",
+      numDefault: "Total: {n, number}",
+      numInt: "Int: {n, number, integer}",
+      numPct: "Share: {n, number, percent}",
+      numEur: "Price: {n, number, ::currency/EUR}",
+      numCompact: "Views: {n, number, ::compact-short}",
+      dateDefault: "On {d, date}",
+      dateShort: "On {d, date, short}",
+      dateMedium: "On {d, date, medium}",
+      dateLong: "On {d, date, long}",
+      dateFull: "On {d, date, full}",
+      timeShort: "At {d, time, short}",
+      timeMedium: "At {d, time, medium}",
+      richNested: "Click <bold>our <link>{label}</link></bold> now",
+      richInPlural: "{count, plural, one {<bold>#</bold> item} other {<bold>#</bold> items}}",
+    };
+
+    const locales = [
+      "en",
+      "de",
+      "fr",
+      "it",
+      "es",
+      "pl",
+      "ru",
+      "ar",
+      "ja",
+      "zh",
+      "pt",
+      "nl",
+    ] as const;
+    const counts = [0, 1, 2, 3, 5, 11, 21, 22, 100, 1000, 1_000_000];
+    const sampleDate = new Date("2026-03-15T14:30:45Z");
+    const sampleNow = new Date("2026-03-15T12:00:00Z");
+
+    for (const locale of locales) {
+      const fastT = createTranslator({ locale, messages: icuMessages, timeZone: "UTC" });
+      const refT = createNextIntlTranslator({
+        locale,
+        messages: icuMessages as Record<string, string>,
+        timeZone: "UTC",
+      });
+
+      expect(fastT("apostrophe")).toBe(refT("apostrophe"));
+      expect(fastT("doubleApostrophe")).toBe(refT("doubleApostrophe"));
+      expect(fastT("escapedBrace")).toBe(refT("escapedBrace"));
+      expect(fastT("escapedRange", { var: "OK" })).toBe(refT("escapedRange", { var: "OK" }));
+
+      for (const count of counts) {
+        expect(fastT("pluralOffset", { count })).toBe(refT("pluralOffset", { count }));
+        expect(fastT("pluralAr", { count })).toBe(refT("pluralAr", { count }));
+        expect(fastT("pluralPl", { count })).toBe(refT("pluralPl", { count }));
+        expect(fastT("pluralRu", { count })).toBe(refT("pluralRu", { count }));
+        expect(fastT("pluralFr", { count })).toBe(refT("pluralFr", { count }));
+        expect(fastT("ordinal", { rank: count })).toBe(refT("ordinal", { rank: count }));
+      }
+
+      for (const gender of ["male", "female", "other", "constructor", "__proto__"]) {
+        expect(fastT("select", { gender })).toBe(refT("select", { gender }));
+      }
+      expect(fastT("selectNested", { count: 1, gender: "male" })).toBe(
+        refT("selectNested", { count: 1, gender: "male" }),
+      );
+      expect(fastT("selectNested", { count: 3, gender: "other" })).toBe(
+        refT("selectNested", { count: 3, gender: "other" }),
+      );
+
+      for (const n of [0, 1234.56, 0.425, 12_500]) {
+        expect(fastT("numDefault", { n })).toBe(refT("numDefault", { n }));
+        expect(fastT("numInt", { n })).toBe(refT("numInt", { n }));
+        expect(fastT("numPct", { n })).toBe(refT("numPct", { n }));
+        expect(fastT("numEur", { n })).toBe(refT("numEur", { n }));
+        expect(fastT("numCompact", { n })).toBe(refT("numCompact", { n }));
+      }
+
+      for (const k of [
+        "dateDefault",
+        "dateShort",
+        "dateMedium",
+        "dateLong",
+        "dateFull",
+        "timeShort",
+        "timeMedium",
+      ] as const) {
+        expect(fastT(k, { d: sampleDate })).toBe(refT(k, { d: sampleDate }));
+      }
+
+      const richHandlers = {
+        bold: (c: unknown) => `[B:${Array.isArray(c) ? c.join("") : String(c)}]`,
+        label: "docs",
+        link: (c: unknown) => `[L:${Array.isArray(c) ? c.join("") : String(c)}]`,
+      };
+      expect(fastT.rich("richNested", richHandlers as never)).toBe(
+        refT.rich("richNested", richHandlers as never) as string,
+      );
+      expect(fastT.markup("richNested", richHandlers as never)).toBe(
+        refT.markup("richNested", richHandlers as never) as string,
+      );
+      expect(
+        fastT.rich("richInPlural", {
+          bold: (c: unknown) => `[B:${Array.isArray(c) ? c.join("") : String(c)}]`,
+          count: 3,
+        } as never),
+      ).toBe(
+        refT.rich("richInPlural", {
+          bold: (c: unknown) => `[B:${Array.isArray(c) ? c.join("") : String(c)}]`,
+          count: 3,
+        } as never) as string,
+      );
+
+      const fastF = createFormatter(locale, { now: sampleNow, timeZone: "UTC" });
+      const refF = createNextIntlFormatter({ locale, now: sampleNow, timeZone: "UTC" });
+      expect(fastF.relativeTime(sampleDate)).toBe(refF.relativeTime(sampleDate));
+      expect(fastF.list(["A", "B", "C"])).toBe(refF.list(["A", "B", "C"]));
+      expect(fastF.dateTimeRange(sampleNow, sampleDate)).toBe(
+        refF.dateTimeRange(sampleNow, sampleDate),
+      );
+      expect(fastF.number(1234.5, { currency: "EUR", style: "currency" })).toBe(
+        refF.number(1234.5, { currency: "EUR", style: "currency" }),
+      );
+      expect(formatDateMedium(sampleDate, locale)).toBe(
+        new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+          sampleDate,
+        ),
+      );
+    }
   });
 });

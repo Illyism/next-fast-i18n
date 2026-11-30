@@ -1,23 +1,19 @@
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { cache, cloneElement, isValidElement } from "react";
-import {
-  createTranslator,
-  formatDateLong,
-  formatDateMedium,
-  formatInteger,
-  hasLocale,
-  pickMessages,
-} from "./core.js";
+import { createTranslator } from "./core.js";
+import { createFormatter } from "./formatter.js";
 import { DEFAULT_LOCALE_HEADER } from "./routing.js";
 import type {
   DateFormatter,
+  FormatsConfig,
   MessageAt,
   MessageDictionary,
   NamespaceKey,
   Translator,
   TypedTranslator,
 } from "./types.js";
+import { hasLocale, pickMessages } from "./utils.js";
 
 /**
  * React 19 warns when array children from t.rich() contain elements without keys.
@@ -27,18 +23,7 @@ export function keyRichElement(node: unknown, index: number): unknown {
   return isValidElement(node) && node.key === null ? cloneElement(node, { key: index }) : node;
 }
 
-export function createFormatter(locale: string): DateFormatter {
-  return {
-    dateTime(date: Date, opts?: { dateStyle?: "medium" | "long" }) {
-      return opts?.dateStyle === "long"
-        ? formatDateLong(date, locale)
-        : formatDateMedium(date, locale);
-    },
-    number(value: number) {
-      return formatInteger(value, locale);
-    },
-  };
-}
+export { createFormatter } from "./formatter.js";
 
 export interface GetLocaleOptions<TLocales extends readonly string[] = readonly string[]> {
   defaultLocale?: TLocales[number];
@@ -70,9 +55,11 @@ export interface StandaloneTranslationsOptions<
   TMessages extends MessageDictionary = MessageDictionary,
   TNamespace extends NamespaceKey<TMessages> | undefined = undefined,
 > {
+  formats?: FormatsConfig;
   locale: string;
   messages: TMessages | Promise<TMessages>;
   namespace?: TNamespace;
+  timeZone?: string;
 }
 
 export async function getTranslations<
@@ -87,9 +74,11 @@ export async function getTranslations<
 > {
   const resolvedMessages = await options.messages;
   return createTranslator({
+    formats: options.formats,
     locale: options.locale,
     messages: resolvedMessages,
     namespace: options.namespace,
+    timeZone: options.timeZone,
     wrapRichNode: keyRichElement,
   }) as unknown as TNamespace extends string
     ? TypedTranslator<MessageAt<TMessages, TNamespace>, ReactNode>
@@ -103,11 +92,13 @@ export interface ServerI18nConfig<
   TLocales extends readonly string[],
 > {
   defaultLocale: TLocales[number];
+  formats?: FormatsConfig;
   loadMessages: (
     locale: TLocales[number],
   ) => Promise<TMessages | { default: TMessages }> | TMessages;
   localeHeader?: string;
   locales: TLocales;
+  timeZone?: string;
 }
 
 function unwrapModuleDefault<TMessages extends MessageDictionary>(
@@ -138,7 +129,14 @@ export function createServerI18n<
 >(config: ServerI18nConfig<TMessages, TLocales>) {
   type AppLocale = TLocales[number];
 
-  const { locales, defaultLocale, loadMessages, localeHeader = DEFAULT_LOCALE_HEADER } = config;
+  const {
+    locales,
+    defaultLocale,
+    formats,
+    loadMessages,
+    localeHeader = DEFAULT_LOCALE_HEADER,
+    timeZone,
+  } = config;
   const dictionaryCache = new Map<AppLocale, Promise<TMessages>>();
   const translatorCache = new Map<string, Translator>();
 
@@ -198,9 +196,11 @@ export function createServerI18n<
     }
     const messages = await getMessages(valid);
     const translator = createTranslator({
+      formats,
       locale: valid,
       messages: messages as MessageDictionary,
       namespace,
+      timeZone,
       wrapRichNode: keyRichElement,
     }) as Translator;
     translatorCache.set(cacheKey, translator);
@@ -219,9 +219,17 @@ export function createServerI18n<
     return resolveTranslator(locale);
   }) as unknown as BoundServerTranslations<TMessages>;
 
-  async function getFormatter(options?: { locale?: string }): Promise<DateFormatter> {
+  async function getFormatter(options?: {
+    locale?: string;
+    now?: Date | number;
+    timeZone?: string;
+  }): Promise<DateFormatter> {
     const valid = options?.locale ? normalizeLocale(options.locale) : await resolveRequestLocale();
-    return createFormatter(valid);
+    return createFormatter(valid, {
+      formats,
+      now: options?.now,
+      timeZone: options?.timeZone ?? timeZone,
+    });
   }
 
   return {
@@ -239,5 +247,5 @@ export function createServerI18n<
   };
 }
 
-export { hasLocale, pickMessages } from "./core.js";
 export { DEFAULT_LOCALE_HEADER } from "./routing.js";
+export { hasLocale, pickMessages } from "./utils.js";

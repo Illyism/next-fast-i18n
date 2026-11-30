@@ -12,6 +12,13 @@ import {
 } from "../src/client.js";
 import type { MessageDictionary } from "../src/index.js";
 import { pickMessages } from "../src/index.js";
+import { createTranslator as createLiteTranslator } from "../src/lite.js";
+import {
+  I18nProvider as LiteI18nProvider,
+  useFormatter as useLiteFormatter,
+  useTranslations as useLiteTranslations,
+} from "../src/lite-client.js";
+import { createServerI18n as createLiteServerI18n } from "../src/lite-server.js";
 import {
   createFormatter,
   createServerI18n,
@@ -80,6 +87,12 @@ function BillingCard() {
 
 function LocaleProbe() {
   return <span>{useLocale()}</span>;
+}
+
+function LiteCard() {
+  const t = useLiteTranslations("billing");
+  const fmt = useLiteFormatter();
+  return <span>{`${t("summary", { seats: 2 })}|${fmt.number(4200)}`}</span>;
 }
 
 describe("fast-i18n/server", () => {
@@ -256,5 +269,38 @@ describe("fast-i18n/client", () => {
     });
     expect(navTrue.getPathname({ href: "/", locale: "de" })).toBe("/de/");
     expect(navTrue.getPathname({ href: "/?q=1", locale: "de" })).toBe("/de/?q=1");
+  });
+
+  test("next-fast-i18n/lite core, client, and server subpaths work and share I18nProvider context", async () => {
+    const liteT = createLiteTranslator({
+      locale: "fr",
+      messages: DICTIONARIES.fr as unknown as MessageDictionary,
+      namespace: "billing",
+    });
+    expect(liteT("summary", { seats: 0 })).toBe("Aucun siège sélectionné");
+    expect(liteT("summary", { seats: 1 })).toBe("1 siège sélectionné");
+    expect(liteT("summary", { seats: 1200 })).toBe("1\u202f200 sièges sélectionné");
+
+    const liteI18n = createLiteServerI18n<AppMessages, readonly ["en", "de", "fr"]>({
+      defaultLocale: "en",
+      locales: ["en", "de", "fr"] as const,
+      loadMessages: locale => DICTIONARIES[locale] as unknown as AppMessages,
+    });
+    const tDe = await liteI18n.getT({ locale: "de", namespace: "hero" });
+    expect(tDe("title", { count: 3 })).toBe("Schneller ausliefern in 3 Sprachen");
+    const fmtDe = await liteI18n.getFormatter({ locale: "de" });
+    expect(fmtDe.number(12_500)).toBe("12.500");
+
+    const html = renderToString(
+      <LiteI18nProvider
+        defaultLocale="en"
+        locale="de"
+        locales={["en", "de", "fr"] as const}
+        messages={DICTIONARIES.de as unknown as MessageDictionary}
+      >
+        <LiteCard />
+      </LiteI18nProvider>,
+    );
+    expect(html).toContain("2 Plätze gewählt|4.200");
   });
 });

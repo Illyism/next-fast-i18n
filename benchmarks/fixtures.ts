@@ -3,6 +3,175 @@ import type { MessageDictionary } from "../src/index.js";
 export const BENCH_LOCALES = ["en", "de", "fr", "it"] as const;
 export type BenchLocale = (typeof BENCH_LOCALES)[number];
 
+export const PARITY_LOCALES = ["en", "de", "fr", "it", "es", "pl", "ru", "ar", "ja", "zh"] as const;
+export type ParityLocale = (typeof PARITY_LOCALES)[number];
+
+export const FULL_ICU_MESSAGES: Record<ParityLocale, MessageDictionary> = {
+  ar: {
+    items:
+      "{count, plural, zero {لا توجد عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصراً} other {# عنصر}}",
+    role: "{gender, select, male {هو} female {هي} other {هم}} انضم للفريق",
+    rank: "المركز {n, selectordinal, other {#}}",
+    price: "السعر: {amount, number, ::currency/EUR}",
+    share: "النسبة: {ratio, number, percent}",
+    views: "المشاهدات: {n, number, ::compact-short}",
+    updated: "التحديث: {d, date, medium} الساعة {d, time, short}",
+    escaped: "'{literal}' جاهز",
+    nestedRich: "راجع <bold>وثائق <link>{label}</link></bold> الآن",
+    richPlural:
+      "{count, plural, zero {لا ملفات} one {<bold>#</bold> ملف} other {<bold>#</bold> ملفات}}",
+  },
+  de: {
+    items: "{count, plural, =0 {Keine Einträge} one {# Eintrag} other {# Einträge}}",
+    role: "{gender, select, male {Er} female {Sie} other {Sie}} ist beigetreten",
+    rank: "{n, selectordinal, other {#.}} Platz",
+    price: "Preis: {amount, number, ::currency/EUR}",
+    share: "Anteil: {ratio, number, percent}",
+    views: "Aufrufe: {n, number, ::compact-short}",
+    updated: "Stand: {d, date, medium} um {d, time, short}",
+    escaped: "'{literal}' bereit",
+    nestedRich: "Siehe <bold>unsere <link>{label}</link></bold> jetzt",
+    richPlural: "{count, plural, one {<bold>#</bold> Datei} other {<bold>#</bold> Dateien}}",
+  },
+  en: {
+    items: "{count, plural, =0 {No items} one {# item} other {# items}}",
+    role: "{gender, select, male {He} female {She} other {They}} joined",
+    rank: "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place",
+    price: "Price: {amount, number, ::currency/EUR}",
+    share: "Share: {ratio, number, percent}",
+    views: "Views: {n, number, ::compact-short}",
+    updated: "Updated {d, date, medium} at {d, time, short}",
+    escaped: "'{literal}' ready",
+    nestedRich: "Read <bold>our <link>{label}</link></bold> now",
+    richPlural: "{count, plural, one {<bold>#</bold> file} other {<bold>#</bold> files}}",
+  },
+  es: {
+    items: "{count, plural, =0 {Sin elementos} one {# elemento} other {# elementos}}",
+    role: "{gender, select, male {Él} female {Ella} other {Elle}} se unió",
+    rank: "{n, selectordinal, other {#.º}} puesto",
+    price: "Precio: {amount, number, ::currency/EUR}",
+    share: "Cuota: {ratio, number, percent}",
+    views: "Vistas: {n, number, ::compact-short}",
+    updated: "Actualizado {d, date, medium} a las {d, time, short}",
+    escaped: "'{literal}' listo",
+    nestedRich: "Lee <bold>nuestra <link>{label}</link></bold> ahora",
+    richPlural: "{count, plural, one {<bold>#</bold> archivo} other {<bold>#</bold> archivos}}",
+  },
+  fr: {
+    items:
+      "{count, plural, =0 {Aucun élément} one {# élément} many {# d''éléments} other {# éléments}}",
+    role: "{gender, select, male {Il} female {Elle} other {Iel}} a rejoint",
+    rank: "{n, selectordinal, one {#er} other {#e}} rang",
+    price: "Prix : {amount, number, ::currency/EUR}",
+    share: "Part : {ratio, number, percent}",
+    views: "Vues : {n, number, ::compact-short}",
+    updated: "Mis à jour le {d, date, medium} à {d, time, short}",
+    escaped: "'{literal}' prêt",
+    nestedRich: "Lisez <bold>notre <link>{label}</link></bold> maintenant",
+    richPlural: "{count, plural, one {<bold>#</bold> fichier} other {<bold>#</bold> fichiers}}",
+  },
+  it: {
+    items: "{count, plural, =0 {Nessun elemento} one {# elemento} other {# elementi}}",
+    role: "{gender, select, male {Lui} female {Lei} other {Loro}} ha aderito",
+    rank: "{n, selectordinal, many {#º} other {#°}} posto",
+    price: "Prezzo: {amount, number, ::currency/EUR}",
+    share: "Quota: {ratio, number, percent}",
+    views: "Visite: {n, number, ::compact-short}",
+    updated: "Aggiornato {d, date, medium} alle {d, time, short}",
+    escaped: "'{literal}' pronto",
+    nestedRich: "Leggi <bold>la nostra <link>{label}</link></bold> ora",
+    richPlural: "{count, plural, one {<bold>#</bold> file} other {<bold>#</bold> file}}",
+  },
+  ja: {
+    items: "{count, plural, other {#件のアイテム}}",
+    role: "{gender, select, male {彼} female {彼女} other {メンバー}}が参加しました",
+    rank: "第{n, selectordinal, other {#}}位",
+    price: "価格: {amount, number, ::currency/EUR}",
+    share: "割合: {ratio, number, percent}",
+    views: "閲覧数: {n, number, ::compact-short}",
+    updated: "更新: {d, date, medium} {d, time, short}",
+    escaped: "'{literal}' 準備完了",
+    nestedRich: "<bold>公式<link>{label}</link></bold>を確認",
+    richPlural: "{count, plural, other {<bold>#</bold>件のファイル}}",
+  },
+  pl: {
+    items: "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+    role: "{gender, select, male {Dołączył} female {Dołączyła} other {Dołączono}}",
+    rank: "{n, selectordinal, other {#.}} miejsce",
+    price: "Cena: {amount, number, ::currency/EUR}",
+    share: "Udział: {ratio, number, percent}",
+    views: "Wyświetlenia: {n, number, ::compact-short}",
+    updated: "Zaktualizowano {d, date, medium} o {d, time, short}",
+    escaped: "'{literal}' gotowe",
+    nestedRich: "Zobacz <bold>naszą <link>{label}</link></bold> teraz",
+    richPlural:
+      "{count, plural, one {<bold>#</bold> plik} few {<bold>#</bold> pliki} many {<bold>#</bold> plików} other {<bold>#</bold> pliku}}",
+  },
+  ru: {
+    items: "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}",
+    role: "{gender, select, male {Присоединился} female {Присоединилась} other {Присоединились}}",
+    rank: "{n, selectordinal, other {#-е}} место",
+    price: "Цена: {amount, number, ::currency/EUR}",
+    share: "Доля: {ratio, number, percent}",
+    views: "Просмотры: {n, number, ::compact-short}",
+    updated: "Обновлено {d, date, medium} в {d, time, short}",
+    escaped: "'{literal}' готово",
+    nestedRich: "Откройте <bold>нашу <link>{label}</link></bold> сейчас",
+    richPlural:
+      "{count, plural, one {<bold>#</bold> файл} few {<bold>#</bold> файла} many {<bold>#</bold> файлов} other {<bold>#</bold> файла}}",
+  },
+  zh: {
+    items: "{count, plural, other {# 个项目}}",
+    role: "{gender, select, male {他} female {她} other {他们}}已加入",
+    rank: "第 {n, selectordinal, other {#}} 名",
+    price: "价格：{amount, number, ::currency/EUR}",
+    share: "占比：{ratio, number, percent}",
+    views: "浏览：{n, number, ::compact-short}",
+    updated: "更新于 {d, date, medium} {d, time, short}",
+    escaped: "'{literal}' 就绪",
+    nestedRich: "立即查看<bold>我们的<link>{label}</link></bold>",
+    richPlural: "{count, plural, other {<bold>#</bold> 个文件}}",
+  },
+};
+
+export const FULL_ICU_BENCH_DATE = new Date("2026-03-15T14:30:00Z");
+
+export const FULL_ICU_CALLS: ReadonlyArray<{
+  key: string;
+  type: "t" | "rich";
+  values?: Record<string, unknown>;
+}> = [
+  { key: "items", type: "t", values: { count: 0 } },
+  { key: "items", type: "t", values: { count: 1 } },
+  { key: "items", type: "t", values: { count: 2 } },
+  { key: "items", type: "t", values: { count: 5 } },
+  { key: "items", type: "t", values: { count: 22 } },
+  { key: "role", type: "t", values: { gender: "female" } },
+  { key: "rank", type: "t", values: { n: 21 } },
+  { key: "price", type: "t", values: { amount: 1234.5 } },
+  { key: "share", type: "t", values: { ratio: 0.425 } },
+  { key: "views", type: "t", values: { n: 12_500 } },
+  { key: "updated", type: "t", values: { d: FULL_ICU_BENCH_DATE } },
+  { key: "escaped", type: "t" },
+  {
+    key: "nestedRich",
+    type: "rich",
+    values: {
+      bold: (c: unknown) => `[B:${Array.isArray(c) ? c.join("") : String(c)}]`,
+      label: "docs",
+      link: (c: unknown) => `[L:${Array.isArray(c) ? c.join("") : String(c)}]`,
+    },
+  },
+  {
+    key: "richPlural",
+    type: "rich",
+    values: {
+      bold: (c: unknown) => `[B:${Array.isArray(c) ? c.join("") : String(c)}]`,
+      count: 3,
+    },
+  },
+];
+
 const LOCALE_COPY: Record<
   BenchLocale,
   {

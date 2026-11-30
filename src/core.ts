@@ -1,7 +1,7 @@
 import type {
+  FormatsConfig,
   MessageAt,
   MessageDictionary,
-  MessageValue,
   NamespaceKey,
   RichNodeWrapper,
   RichTagFn,
@@ -10,22 +10,96 @@ import type {
   Translator,
   TypedTranslator,
 } from "./types.js";
+import {
+  formatGroupedInt,
+  GROUP_SEPARATORS,
+  isUnsafeKey,
+  normalizeBaseLocale,
+  resolvePath,
+} from "./utils.js";
 
 type BranchDesc = string | string[] | { desc: TemplateDesc; hasHash: boolean };
 
-interface PluralDesc {
-  exact: Map<number, BranchDesc> | null;
-  one: BranchDesc | null;
-  other: BranchDesc;
-  varName: string;
+interface PluralNode<T> {
+  cats: Record<string, T> | null;
+  exact: Map<number, T> | null;
+  k: 1;
+  off: number;
+  one: T | null;
+  ord: boolean;
+  other: T;
+  v: string;
 }
 
-type TemplateDesc = string | { exprs: (string | PluralDesc)[]; lits: string[]; raw: string };
+interface SelectNode<T> {
+  cases: Record<string, T>;
+  k: 2;
+  other: T;
+  v: string;
+}
+
+interface NumberExpr {
+  k: 3;
+  key: string;
+  opts: Intl.NumberFormatOptions | null;
+  style: string;
+  v: string;
+}
+
+interface DateTimeExpr {
+  k: 4;
+  key: string;
+  opts: Intl.DateTimeFormatOptions;
+  style: string;
+  v: string;
+}
+
+type ComplexExpr = PluralNode<BranchDesc> | SelectNode<BranchDesc> | NumberExpr | DateTimeExpr;
+type Expr = string | ComplexExpr;
+
+type CompiledTemplate =
+  | { k: 0; lit: string; raw: string }
+  | { k: 1; l0: string; l1: string; raw: string; v: string }
+  | { e: ComplexExpr; k: 2; l0: string; l1: string; raw: string }
+  | { exprs: Expr[]; k: 3; lits: string[]; raw: string };
+
+type TemplateDesc = string | CompiledTemplate;
+
+type RichNode =
+  | string
+  | { children: RichNode[]; k: 5; tag: string }
+  | { expr: Expr; k: 6 }
+  | { k: 7 }
+  | PluralNode<RichNode[]>
+  | SelectNode<RichNode[]>;
 
 interface RichDesc {
-  parts: TemplateDesc | TemplateDesc[];
+  nodes: RichNode[] | null;
+  plain: TemplateDesc | null;
   raw: string;
-  tags: (string | null)[] | null;
+}
+
+interface LocaleCache {
+  ascii: boolean | null;
+  base: string;
+  dtMaps: Map<string, Map<string, Intl.DateTimeFormat>>;
+  listMap: Map<string, Intl.ListFormat> | null;
+  numDef: Intl.NumberFormat | null;
+  numInt: Intl.NumberFormat | null;
+  numMap: Map<string, Intl.NumberFormat>;
+  pk: 0 | 1 | 2 | 3;
+  prCard: Intl.PluralRules | null;
+  prOrd: Intl.PluralRules | null;
+  relMap: Map<string, Intl.RelativeTimeFormat> | null;
+  sep: string;
+}
+
+interface FormatContext {
+  dtMap: Map<string, Intl.DateTimeFormat>;
+  formats: FormatsConfig | undefined;
+  lc: LocaleCache;
+  locale: string;
+  timeZone: string | undefined;
 }
 
 interface RootBucket {
@@ -34,86 +108,142 @@ interface RootBucket {
   rich: Map<string, RichDesc> | null;
   slots: Map<string, TemplateDesc>;
   t: Translator | null;
-  tBase: string;
+  tFormats: FormatsConfig | undefined;
+  tLocale: string;
   tPrefix: string;
+  tTimeZone: string | undefined;
   tWrap: RichNodeWrapper | undefined;
 }
 
 const FLATTEN_MISS_THRESHOLD = 12;
+const N = "numeric";
+const S = "short";
+const L = "long";
 
-const GROUP_SEPARATORS: Record<string, string> = {
-  de: ".",
-  en: ",",
-  fr: "\u202f",
-  it: ".",
+export const DATE_PRESETS: Record<string, Intl.DateTimeFormatOptions> = {
+  full: { day: N, month: L, weekday: L, year: N },
+  long: { day: N, month: L, year: N },
+  medium: { day: N, month: S, year: N },
+  short: { day: N, month: N, year: "2-digit" },
 };
 
-const MEDIUM_MONTHS: Record<string, readonly string[]> = {
-  de: "Jan.,Feb.,März,Apr.,Mai,Juni,Juli,Aug.,Sept.,Okt.,Nov.,Dez.".split(","),
-  en: "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec".split(","),
-  fr: "janv.,févr.,mars,avr.,mai,juin,juil.,août,sept.,oct.,nov.,déc.".split(","),
-  it: "gen,feb,mar,apr,mag,giu,lug,ago,set,ott,nov,dic".split(","),
+const TIME_LONG: Intl.DateTimeFormatOptions = {
+  hour: N,
+  minute: N,
+  second: N,
+  timeZoneName: S,
 };
 
-const LONG_MONTHS: Record<string, readonly string[]> = {
-  de: "Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember".split(
-    ",",
-  ),
-  en: "January,February,March,April,May,June,July,August,September,October,November,December".split(
-    ",",
-  ),
-  fr: "janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre".split(
-    ",",
-  ),
-  it: "gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre".split(
-    ",",
-  ),
+const TIME_PRESETS: Record<string, Intl.DateTimeFormatOptions> = {
+  full: TIME_LONG,
+  long: TIME_LONG,
+  medium: { hour: N, minute: N, second: N },
+  short: { hour: N, minute: N },
 };
+
+const PK_ONE = "|en|de|it|es|nl|sv|da|nb|no|fi|el|bg|hu|tr|";
+const PK_ZERO_ONE = "|fr|pt|";
+const PK_OTHER = "|ja|zh|ko|vi|th|id|";
 
 const bucketCache = new WeakMap<MessageDictionary, RootBucket>();
+const localeCacheMap = new Map<string, LocaleCache>();
 
-function isUnsafeKey(key: string): boolean {
-  return key === "__proto__" || key === "constructor" || key === "prototype";
+export function getLocaleCache(locale: string): LocaleCache {
+  let lc = localeCacheMap.get(locale);
+  if (!lc) {
+    const base = normalizeBaseLocale(locale);
+    const tok = `|${base}|`;
+    lc = {
+      ascii: null,
+      base,
+      dtMaps: new Map(),
+      listMap: null,
+      numDef: null,
+      numInt: null,
+      numMap: new Map(),
+      pk: PK_ONE.includes(tok) ? 1 : PK_ZERO_ONE.includes(tok) ? 2 : PK_OTHER.includes(tok) ? 3 : 0,
+      prCard: null,
+      prOrd: null,
+      relMap: null,
+      sep: GROUP_SEPARATORS[base] ?? "",
+    };
+    localeCacheMap.set(locale, lc);
+  }
+  return lc;
 }
 
-function normalizeBaseLocale(locale: string): string {
-  return locale.slice(0, 2).toLowerCase();
+export function getDtMap(
+  lc: LocaleCache,
+  timeZone: string | undefined,
+): Map<string, Intl.DateTimeFormat> {
+  const tzKey = timeZone ?? "";
+  let map = lc.dtMaps.get(tzKey);
+  if (!map) {
+    map = new Map();
+    lc.dtMaps.set(tzKey, map);
+  }
+  return map;
 }
 
-export function hasLocale<const T extends readonly string[]>(
-  locales: T,
-  candidate: unknown,
-): candidate is T[number] {
-  return typeof candidate === "string" && locales.includes(candidate);
+function makeFormatContext(
+  locale: string,
+  formats?: FormatsConfig,
+  timeZone?: string,
+): FormatContext {
+  const lc = getLocaleCache(locale);
+  return { dtMap: getDtMap(lc, timeZone), formats, lc, locale, timeZone };
 }
 
-export function resolvePath(root: MessageDictionary | undefined, key: string): unknown {
-  if (!root) {
-    return undefined;
+export function getNumFmt(
+  lc: LocaleCache,
+  locale: string,
+  key: string,
+  options: Intl.NumberFormatOptions | undefined,
+): Intl.NumberFormat {
+  let fmt = lc.numMap.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, options);
+    lc.numMap.set(key, fmt);
   }
-  const dot = key.indexOf(".");
-  if (dot === -1) {
-    if (isUnsafeKey(key)) {
-      return undefined;
-    }
-    return Object.hasOwn(root, key) ? root[key] : undefined;
+  return fmt;
+}
+
+export function getDtFmt(
+  dtMap: Map<string, Intl.DateTimeFormat>,
+  locale: string,
+  key: string,
+  options: Intl.DateTimeFormatOptions | undefined,
+  timeZone: string | undefined,
+): Intl.DateTimeFormat {
+  let fmt = dtMap.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(
+      locale,
+      timeZone && !options?.timeZone ? { ...options, timeZone } : options,
+    );
+    dtMap.set(key, fmt);
   }
-  let current: unknown = root;
-  let start = 0;
-  let nextDot = dot;
-  while (current && typeof current === "object") {
-    const segment = nextDot === -1 ? key.slice(start) : key.slice(start, nextDot);
-    if (isUnsafeKey(segment) || !Object.hasOwn(current, segment)) {
-      return undefined;
-    }
-    current = (current as MessageDictionary)[segment];
-    if (nextDot === -1) {
-      return current;
-    }
-    start = nextDot + 1;
-    nextDot = key.indexOf(".", start);
+  return fmt;
+}
+
+function hasIcuQuote(raw: string, inPlural: boolean, inRich: boolean): boolean {
+  if (!raw.includes("'")) {
+    return false;
   }
-  return undefined;
+  return (
+    raw.includes("''") ||
+    raw.includes("'{") ||
+    raw.includes("'}") ||
+    (inPlural && raw.includes("'#")) ||
+    (inRich && raw.includes("'<"))
+  );
+}
+
+function prepareEscaped(raw: string): TemplateDesc {
+  const compiled = compileDesc(raw);
+  return typeof compiled === "string" && compiled.includes("{")
+    ? { k: 0, lit: compiled, raw }
+    : compiled;
 }
 
 function flattenStrings(
@@ -128,314 +258,729 @@ function flattenStrings(
     const v = obj[k];
     const full = prefix ? `${prefix}.${k}` : k;
     if (typeof v === "string") {
-      out.set(full, v);
+      out.set(full, hasIcuQuote(v, false, false) ? prepareEscaped(v) : v);
     } else if (v && typeof v === "object") {
       flattenStrings(v, full, out);
     }
   }
 }
 
-// Explicit CLDR grouping tables prevent Alpine Linux vs browser React #418 hydration drift.
-export function formatInteger(value: number, locale: string): string {
-  if (!Number.isFinite(value)) {
-    return String(value);
+function formatNumberLocale(value: number, ctx: FormatContext): string {
+  const { lc } = ctx;
+  if (Number.isFinite(value) && Math.trunc(value) === value) {
+    if (lc.sep) {
+      return formatGroupedInt(value, lc.sep, lc.base === "it");
+    }
+    if (value >= 0 && value < 1000) {
+      if (lc.ascii === null) {
+        lc.numDef ??= new Intl.NumberFormat(ctx.locale);
+        lc.ascii = lc.numDef.format(123) === "123";
+      }
+      if (lc.ascii) {
+        return String(value);
+      }
+    }
   }
-  if (value === 0) {
-    return "0";
-  }
-  const abs = value < 0 ? -value : value;
-  if (abs < 1000) {
-    return String(value);
-  }
-  const base = normalizeBaseLocale(locale);
-  if (base === "it" && abs < 10_000) {
-    return String(value);
-  }
-  const sep = GROUP_SEPARATORS[base] ?? ",";
-  const digits = String(abs);
-  let rem = digits.length % 3 || 3;
-  let out = value < 0 ? `-${digits.slice(0, rem)}` : digits.slice(0, rem);
-  while (rem < digits.length) {
-    out += sep + digits.slice(rem, rem + 3);
-    rem += 3;
-  }
-  return out;
+  lc.numDef ??= new Intl.NumberFormat(ctx.locale);
+  return lc.numDef.format(value);
 }
 
-function padTwo(n: number): string {
-  return n < 10 ? `0${n}` : String(n);
+export function parseNumberStyle(style: string): Intl.NumberFormatOptions | undefined {
+  if (!style) {
+    return undefined;
+  }
+  if (style === "integer") {
+    return { maximumFractionDigits: 0 };
+  }
+  if (style === "percent" || style === "currency") {
+    return { style };
+  }
+  if (!style.startsWith("::")) {
+    return undefined;
+  }
+  const opts: Intl.NumberFormatOptions = {};
+  for (const tok of style.slice(2).trim().split(/\s+/u)) {
+    if (tok.startsWith("currency/")) {
+      opts.style = "currency";
+      opts.currency = tok.slice(9);
+    } else if (tok === "percent") {
+      opts.style = "percent";
+    } else if (tok.startsWith("compact-")) {
+      opts.notation = "compact";
+      opts.compactDisplay = tok.slice(8) as "short" | "long";
+    } else if (tok === "group-off") {
+      opts.useGrouping = false;
+    } else if (tok.startsWith("sign-")) {
+      const s = tok.slice(5);
+      if (s === "accounting") {
+        opts.currencySign = s;
+      } else {
+        opts.signDisplay = (
+          s === "except-zero" ? "exceptZero" : s
+        ) as Intl.NumberFormatOptions["signDisplay"];
+      }
+    } else if (tok.startsWith("measure-unit/")) {
+      const dash = tok.indexOf("-", 13);
+      if (dash !== -1) {
+        opts.style = "unit";
+        opts.unit = tok.slice(dash + 1);
+      }
+    } else if (tok.startsWith(".")) {
+      let min = 0;
+      let max = 0;
+      for (let i = 1; i < tok.length; i += 1) {
+        const c = tok.charCodeAt(i);
+        if (c === 48) {
+          min += 1;
+          max += 1;
+        } else if (c === 35) {
+          max += 1;
+        } else if (c === 42) {
+          max = 20;
+        }
+      }
+      opts.minimumFractionDigits = min;
+      opts.maximumFractionDigits = max;
+    }
+  }
+  return opts;
 }
 
-export function formatDateMedium(date: Date, locale: string): string {
-  const base = normalizeBaseLocale(locale);
-  const day = date.getUTCDate();
-  const monthIdx = date.getUTCMonth();
-  const year = date.getUTCFullYear();
-  if (base === "de") {
-    return `${padTwo(day)}.${padTwo(monthIdx + 1)}.${year}`;
-  }
-  const months = MEDIUM_MONTHS[base] ?? MEDIUM_MONTHS.en;
-  const month = months[monthIdx];
-  if (base === "fr" || base === "it") {
-    return `${day} ${month} ${year}`;
-  }
-  return `${month} ${day}, ${year}`;
+function isQuoteTrigger(ch: number, inPlural: boolean, inRich: boolean): boolean {
+  return ch === 123 || ch === 125 || (inPlural && ch === 35) || (inRich && ch === 60);
 }
 
-export function formatDateLong(date: Date, locale: string): string {
-  const base = normalizeBaseLocale(locale);
-  const months = LONG_MONTHS[base] ?? LONG_MONTHS.en;
-  const day = date.getUTCDate();
-  const month = months[date.getUTCMonth()];
-  const year = date.getUTCFullYear();
-  if (base === "de") {
-    return `${day}. ${month} ${year}`;
+function scanIcu(
+  input: string,
+  inPlural: boolean,
+  inRich: boolean,
+  onSpecial: (ch: number, idx: number, lit: string) => number,
+): string {
+  const hasQuote = hasIcuQuote(input, inPlural, inRich);
+  let buf = "";
+  let start = 0;
+  let i = 0;
+  let inQuote = false;
+
+  while (i < input.length) {
+    if (!hasQuote && !inRich && !inPlural) {
+      const open = input.indexOf("{", i);
+      if (open === -1) {
+        return start === 0 ? input : buf + input.slice(start);
+      }
+      const nextIdx = onSpecial(123, open, buf + input.slice(start, open));
+      buf = "";
+      i = nextIdx;
+      start = nextIdx;
+      continue;
+    }
+    const ch = input.charCodeAt(i);
+    if (hasQuote && ch === 39) {
+      const next = input.charCodeAt(i + 1);
+      if (next === 39) {
+        buf += input.slice(start, i + 1);
+        i += 2;
+        start = i;
+        continue;
+      }
+      if (inQuote || isQuoteTrigger(next, inPlural, inRich)) {
+        buf += input.slice(start, i);
+        inQuote = !inQuote;
+        i += 1;
+        start = i;
+        continue;
+      }
+    }
+    if (!inQuote && (ch === 123 || (inPlural && ch === 35) || (inRich && ch === 60))) {
+      const nextIdx = onSpecial(ch, i, buf + input.slice(start, i));
+      if (nextIdx !== i) {
+        buf = "";
+        i = nextIdx;
+        start = nextIdx;
+        continue;
+      }
+    }
+    i += 1;
   }
-  if (base === "fr" || base === "it") {
-    return `${day} ${month} ${year}`;
-  }
-  return `${month} ${day}, ${year}`;
+  return start === 0 && !buf ? input : buf + input.slice(start);
 }
 
-function findMatchingBrace(input: string, openIdx: number): number {
+function findMatchingBrace(input: string, openIdx: number, hasQuote: boolean): number {
   let depth = 1;
+  if (!hasQuote) {
+    for (let i = openIdx + 1; i < input.length; i += 1) {
+      const ch = input.charCodeAt(i);
+      if (ch === 123) {
+        depth += 1;
+      } else if (ch === 125) {
+        depth -= 1;
+        if (depth === 0) {
+          return i;
+        }
+      }
+    }
+    return -1;
+  }
+  let inQuote = false;
   for (let i = openIdx + 1; i < input.length; i += 1) {
     const ch = input.charCodeAt(i);
-    if (ch === 123) {
-      depth += 1;
-    } else if (ch === 125) {
-      depth -= 1;
-      if (depth === 0) {
-        return i;
+    if (ch === 39) {
+      const next = input.charCodeAt(i + 1);
+      if (next === 39) {
+        i += 1;
+      } else if (inQuote || next === 123 || next === 125 || next === 35 || next === 60) {
+        inQuote = !inQuote;
+      }
+      continue;
+    }
+    if (!inQuote) {
+      if (ch === 123) {
+        depth += 1;
+      } else if (ch === 125) {
+        depth -= 1;
+        if (depth === 0) {
+          return i;
+        }
       }
     }
   }
   return -1;
 }
 
-function compileBranchDesc(content: string): BranchDesc {
-  const hasVar = content.includes("{");
-  const hashIdx = content.indexOf("#");
-  if (!hasVar && hashIdx === -1) {
-    return content;
-  }
-  if (!hasVar) {
-    return content.split("#");
-  }
-  return { desc: compileDesc(content), hasHash: hashIdx !== -1 };
-}
-
-function execBranchDesc(
-  branch: BranchDesc,
-  n: number,
-  values: TranslationValues,
-  base: string,
-): string {
-  if (typeof branch === "string") {
-    return branch;
-  }
-  if (Array.isArray(branch)) {
-    const num = formatInteger(n, base);
-    return branch.length === 2 ? branch[0] + num + branch[1] : branch.join(num);
-  }
-  const out = execDesc(branch.desc, values, base);
-  return branch.hasHash ? out.replaceAll("#", formatInteger(n, base)) : out;
-}
-
-function compilePluralDesc(varName: string, body: string): PluralDesc {
-  let exact: Map<number, BranchDesc> | null = null;
-  let one: BranchDesc | null = null;
-  let other: BranchDesc = "";
+function parseBranches<T>(
+  body: string,
+  isPlural: boolean,
+  ord: boolean,
+  compileBranch: (src: string) => T,
+  emptyBranch: T,
+) {
+  let exact: Map<number, T> | null = null;
+  let cats: Record<string, T> | null = isPlural ? null : (Object.create(null) as Record<string, T>);
+  let one: T | null = null;
+  let other: T = emptyBranch;
+  let off = 0;
   let cursor = 0;
+  const hasQuote = hasIcuQuote(body, isPlural, true);
+
+  if (isPlural && !ord) {
+    const trimmed = body.trimStart();
+    if (trimmed.startsWith("offset:")) {
+      let end = 7;
+      while (end < trimmed.length && trimmed.charCodeAt(end) > 32) {
+        end += 1;
+      }
+      const parsed = Number(trimmed.slice(7, end));
+      if (Number.isFinite(parsed)) {
+        off = parsed;
+      }
+      cursor = body.length - trimmed.length + end;
+    }
+  }
 
   while (cursor < body.length) {
     const open = body.indexOf("{", cursor);
     if (open === -1) {
       break;
     }
-    const close = findMatchingBrace(body, open);
+    const close = findMatchingBrace(body, open, hasQuote);
     if (close === -1) {
       break;
     }
     const key = body.slice(cursor, open).trim();
-    const branch = compileBranchDesc(body.slice(open + 1, close));
+    const branch = compileBranch(body.slice(open + 1, close));
     cursor = close + 1;
-    if (key.charCodeAt(0) === 61) {
-      if (!exact) {
-        exact = new Map();
-      }
+    if (isPlural && key.charCodeAt(0) === 61) {
+      exact ??= new Map();
       exact.set(Number(key.slice(1)), branch);
-    } else if (key === "one") {
+    } else if (isPlural && key === "one") {
       one = branch;
     } else if (key === "other") {
       other = branch;
+    } else if (key) {
+      cats ??= Object.create(null) as Record<string, T>;
+      cats[key] = branch;
     }
   }
-  return { exact, one, other, varName };
+  return { cats, exact, off, one, other };
 }
 
-function execPluralDesc(p: PluralDesc, values: TranslationValues, base: string): string {
-  const raw = Number(values[p.varName]);
-  const n = Number.isFinite(raw) ? raw : 0;
+function compileBranchDesc(content: string, inPlural: boolean): BranchDesc {
+  if (!content.includes("{")) {
+    if (inPlural && content.includes("#")) {
+      if (!content.includes("'")) {
+        return content.split("#");
+      }
+      const parts: string[] = [];
+      const tail = scanIcu(content, true, false, (ch, idx, lit) => {
+        if (ch === 35) {
+          parts.push(lit);
+          return idx + 1;
+        }
+        return idx;
+      });
+      if (parts.length > 0) {
+        parts.push(tail);
+        return parts;
+      }
+      return tail;
+    }
+    return content.includes("'") ? scanIcu(content, inPlural, false, (_ch, idx) => idx) : content;
+  }
+  const desc = compileDescInternal(content, inPlural);
+  const hasHash = inPlural && content.includes("#");
+  return typeof desc === "string"
+    ? hasHash && !content.includes("'")
+      ? content.split("#")
+      : desc
+    : { desc, hasHash };
+}
+
+function execBranchDesc(
+  branch: BranchDesc,
+  adjusted: number,
+  values: TranslationValues,
+  ctx: FormatContext,
+): string {
+  if (typeof branch === "string") {
+    return branch;
+  }
+  if (Array.isArray(branch)) {
+    const num = formatNumberLocale(adjusted, ctx);
+    return branch.length === 2 ? branch[0] + num + branch[1] : branch.join(num);
+  }
+  const out = execDesc(branch.desc, values, ctx);
+  return branch.hasHash ? out.replaceAll("#", formatNumberLocale(adjusted, ctx)) : out;
+}
+
+function pickPlural<T>(
+  p: PluralNode<T>,
+  values: TranslationValues,
+  ctx: FormatContext,
+): [T, number] {
+  const rawVal = values[p.v];
+  const n =
+    typeof rawVal === "number" ? (Number.isFinite(rawVal) ? rawVal : 0) : Number(rawVal) || 0;
+  const adjusted = n - p.off;
   const exactHit = p.exact?.get(n);
   if (exactHit !== undefined) {
-    return execBranchDesc(exactHit, n, values, base);
+    return [exactHit, adjusted];
   }
-  const isOne = base === "fr" ? n === 0 || n === 1 : n === 1;
-  return execBranchDesc(isOne && p.one !== null ? p.one : p.other, n, values, base);
+  const { lc } = ctx;
+  let cat: string;
+  if (
+    !p.ord &&
+    lc.pk !== 0 &&
+    adjusted >= 0 &&
+    adjusted < 1_000_000 &&
+    Math.trunc(adjusted) === adjusted
+  ) {
+    cat =
+      lc.pk === 1
+        ? adjusted === 1
+          ? "one"
+          : "other"
+        : lc.pk === 2
+          ? adjusted <= 1
+            ? "one"
+            : "other"
+          : "other";
+  } else if (p.ord) {
+    lc.prOrd ??= new Intl.PluralRules(ctx.locale, { type: "ordinal" });
+    cat = lc.prOrd.select(adjusted);
+  } else {
+    lc.prCard ??= new Intl.PluralRules(ctx.locale);
+    cat = lc.prCard.select(adjusted);
+  }
+  const branch =
+    cat === "one" && p.one !== null
+      ? p.one
+      : cat === "other"
+        ? p.other
+        : (p.cats?.[cat] ?? p.other);
+  return [branch, adjusted];
 }
 
-function parseExprToken(expr: string): string | PluralDesc {
-  const firstComma = expr.indexOf(",");
-  if (firstComma === -1) {
-    return expr;
+function parseExprCore(expr: string, asRich: boolean): Expr | RichNode {
+  const c1 = expr.indexOf(",");
+  if (c1 === -1) {
+    const v = expr.trim();
+    return asRich ? { expr: v, k: 6 } : v;
   }
-  const varName = expr.slice(0, firstComma).trim();
-  const secondComma = expr.indexOf(",", firstComma + 1);
-  if (secondComma !== -1 && expr.slice(firstComma + 1, secondComma).trim() === "plural") {
-    return compilePluralDesc(varName, expr.slice(secondComma + 1));
+  const v = expr.slice(0, c1).trim();
+  const c2 = expr.indexOf(",", c1 + 1);
+  const kind = (c2 === -1 ? expr.slice(c1 + 1) : expr.slice(c1 + 1, c2)).trim();
+  const rest = c2 === -1 ? "" : expr.slice(c2 + 1);
+  const richBody = asRich && rest.includes("<");
+
+  if (kind === "plural" || kind === "selectordinal") {
+    const ord = kind === "selectordinal";
+    if (richBody) {
+      return { ...parseBranches(rest, true, ord, s => parseRichNodes(s, true), []), k: 1, ord, v };
+    }
+    const res: PluralNode<BranchDesc> = {
+      ...parseBranches(rest, true, ord, s => compileBranchDesc(s, true), ""),
+      k: 1,
+      ord,
+      v,
+    };
+    return asRich ? { expr: res, k: 6 } : res;
   }
-  return varName;
+  if (kind === "select") {
+    if (richBody) {
+      const p = parseBranches(rest, false, false, s => parseRichNodes(s, false), []);
+      return { cases: p.cats as Record<string, RichNode[]>, k: 2, other: p.other, v };
+    }
+    const p = parseBranches(rest, false, false, s => compileBranchDesc(s, false), "");
+    const res: SelectNode<BranchDesc> = {
+      cases: p.cats as Record<string, BranchDesc>,
+      k: 2,
+      other: p.other,
+      v,
+    };
+    return asRich ? { expr: res, k: 6 } : res;
+  }
+  let res: Expr = v;
+  if (kind === "number") {
+    const style = rest.trim();
+    res = { k: 3, key: `n:${style}`, opts: parseNumberStyle(style) ?? null, style, v };
+  } else if (kind === "date" || kind === "time") {
+    const isTime = kind === "time";
+    const style = rest.trim();
+    const opts = style
+      ? ((isTime ? TIME_PRESETS : DATE_PRESETS)[style] ?? {})
+      : isTime
+        ? TIME_PRESETS.medium
+        : {};
+    res = { k: 4, key: `${kind[0]}:${style}`, opts, style, v };
+  }
+  return asRich ? { expr: res, k: 6 } : res;
 }
 
-function compileDesc(raw: string): TemplateDesc {
-  let open = raw.indexOf("{");
-  if (open === -1) {
+function execComplexExpr(e: ComplexExpr, values: TranslationValues, ctx: FormatContext): string {
+  if (e.k === 1) {
+    const [branch, adjusted] = pickPlural(e, values, ctx);
+    return execBranchDesc(branch, adjusted, values, ctx);
+  }
+  if (e.k === 2) {
+    const raw = values[e.v];
+    const key = raw === undefined || raw === null ? "" : String(raw);
+    return execBranchDesc(e.cases[key] ?? e.other, 0, values, ctx);
+  }
+  if (e.k === 3) {
+    const raw = values[e.v];
+    const num = typeof raw === "number" ? raw : Number(raw);
+    if (!Number.isFinite(num)) {
+      return raw === undefined || raw === null ? `{${e.v}}` : String(raw);
+    }
+    if (!e.style) {
+      return formatNumberLocale(num, ctx);
+    }
+    const fmt = ctx.lc.numMap.get(e.key);
+    if (fmt && !ctx.formats) {
+      return fmt.format(num);
+    }
+    return getNumFmt(
+      ctx.lc,
+      ctx.locale,
+      e.key,
+      (e.opts === null ? ctx.formats?.number?.[e.style] : e.opts) ?? undefined,
+    ).format(num);
+  }
+  const raw = values[e.v];
+  if (raw === undefined || raw === null) {
+    return `{${e.v}}`;
+  }
+  const d = raw instanceof Date ? raw : new Date(raw as string | number);
+  const fmt = ctx.dtMap.get(e.key);
+  if (fmt && !ctx.formats) {
+    return fmt.format(d);
+  }
+  return getDtFmt(
+    ctx.dtMap,
+    ctx.locale,
+    e.key,
+    (e.style ? ctx.formats?.dateTime?.[e.style] : undefined) ?? e.opts,
+    ctx.timeZone,
+  ).format(d);
+}
+
+function compileDescInternal(raw: string, inPlural: boolean): TemplateDesc {
+  const hasQuote = hasIcuQuote(raw, inPlural, false);
+  if (!(raw.includes("{") || hasQuote)) {
     return raw;
   }
   const lits: string[] = [];
-  const exprs: (string | PluralDesc)[] = [];
-  let cursor = 0;
-
-  while (open !== -1) {
-    lits.push(raw.slice(cursor, open));
-    const close = findMatchingBrace(raw, open);
-    if (close === -1) {
-      lits[lits.length - 1] += raw.slice(open);
-      cursor = raw.length;
-      break;
+  const exprs: Expr[] = [];
+  if (hasQuote) {
+    const tail = scanIcu(raw, inPlural, false, (ch, idx, lit) => {
+      if (ch !== 123) {
+        return idx;
+      }
+      const close = findMatchingBrace(raw, idx, true);
+      if (close === -1) {
+        return idx;
+      }
+      lits.push(lit);
+      exprs.push(parseExprCore(raw.slice(idx + 1, close), false) as Expr);
+      return close + 1;
+    });
+    if (exprs.length === 0) {
+      return tail;
     }
-    exprs.push(parseExprToken(raw.slice(open + 1, close)));
-    cursor = close + 1;
-    open = raw.indexOf("{", cursor);
+    lits.push(tail);
+  } else {
+    let cursor = 0;
+    let open = raw.indexOf("{");
+    while (open !== -1) {
+      lits.push(raw.slice(cursor, open));
+      const close = findMatchingBrace(raw, open, false);
+      if (close === -1) {
+        lits[lits.length - 1] += raw.slice(open);
+        cursor = raw.length;
+        break;
+      }
+      exprs.push(parseExprCore(raw.slice(open + 1, close), false) as Expr);
+      cursor = close + 1;
+      open = raw.indexOf("{", cursor);
+    }
+    lits.push(cursor < raw.length ? raw.slice(cursor) : "");
   }
-  lits.push(cursor < raw.length ? raw.slice(cursor) : "");
-  return { exprs, lits, raw };
+  if (exprs.length === 0) {
+    return lits[0];
+  }
+  if (exprs.length === 1) {
+    const e0 = exprs[0];
+    return typeof e0 === "string"
+      ? { k: 1, l0: lits[0], l1: lits[1], raw, v: e0 }
+      : { e: e0, k: 2, l0: lits[0], l1: lits[1], raw };
+  }
+  return { exprs, k: 3, lits, raw };
 }
 
-function execDesc(d: TemplateDesc, values: TranslationValues | undefined, base: string): string {
+function compileDesc(raw: string): TemplateDesc {
+  return compileDescInternal(raw, false);
+}
+
+function execDesc(
+  d: TemplateDesc,
+  values: TranslationValues | undefined,
+  ctx: FormatContext,
+): string {
   if (typeof d === "string") {
     return d;
   }
+  if (d.k === 0) {
+    return d.lit;
+  }
   if (!values) {
     return d.raw;
+  }
+  if (d.k === 1) {
+    const v = values[d.v];
+    return d.l0 + (v === undefined || v === null ? `{${d.v}}` : String(v)) + d.l1;
+  }
+  if (d.k === 2) {
+    const mid = execComplexExpr(d.e, values, ctx);
+    return d.l0 || d.l1 ? d.l0 + mid + d.l1 : mid;
   }
   let out = d.lits[0];
   for (let i = 0; i < d.exprs.length; i += 1) {
     const e = d.exprs[i];
     if (typeof e === "string") {
       const v = values[e];
-      out += v === undefined || v === null ? `{${e}}` : String(v);
+      out += (v === undefined || v === null ? `{${e}}` : String(v)) + d.lits[i + 1];
     } else {
-      out += execPluralDesc(e, values, base);
+      out += execComplexExpr(e, values, ctx) + d.lits[i + 1];
     }
-    out += d.lits[i + 1];
   }
   return out;
 }
 
-function compileRichDesc(raw: string): RichDesc {
-  if (!raw.includes("<")) {
-    return { parts: compileDesc(raw), raw, tags: null };
+function findClosingTag(raw: string, tag: string, fromIdx: number): number {
+  const openTok = `<${tag}>`;
+  const closeTok = `</${tag}>`;
+  let depth = 1;
+  let pos = fromIdx;
+  while (pos < raw.length) {
+    const nextClose = raw.indexOf(closeTok, pos);
+    if (nextClose === -1) {
+      return -1;
+    }
+    const nextOpen = raw.indexOf(openTok, pos);
+    if (nextOpen !== -1 && nextOpen < nextClose) {
+      depth += 1;
+      pos = nextOpen + openTok.length;
+    } else {
+      depth -= 1;
+      if (depth === 0) {
+        return nextClose;
+      }
+      pos = nextClose + closeTok.length;
+    }
   }
-  const tags: (string | null)[] = [];
-  const parts: TemplateDesc[] = [];
-  let cursor = 0;
+  return -1;
+}
 
-  while (cursor < raw.length) {
-    const lt = raw.indexOf("<", cursor);
-    if (lt === -1) {
-      tags.push(null);
-      parts.push(compileDesc(raw.slice(cursor)));
-      break;
+function parseRichNodes(raw: string, inPlural: boolean): RichNode[] {
+  const nodes: RichNode[] = [];
+  const hasQuote = hasIcuQuote(raw, inPlural, true);
+  const tail = scanIcu(raw, inPlural, true, (ch, idx, lit) => {
+    if (ch === 35) {
+      if (lit) {
+        nodes.push(lit);
+      }
+      nodes.push({ k: 7 });
+      return idx + 1;
     }
-    if (lt > cursor) {
-      tags.push(null);
-      parts.push(compileDesc(raw.slice(cursor, lt)));
+    if (ch === 123) {
+      const close = findMatchingBrace(raw, idx, hasQuote);
+      if (close === -1) {
+        return idx;
+      }
+      if (lit) {
+        nodes.push(lit);
+      }
+      nodes.push(parseExprCore(raw.slice(idx + 1, close), true) as RichNode);
+      return close + 1;
     }
-    const gt = raw.indexOf(">", lt + 1);
+    const gt = raw.indexOf(">", idx + 1);
     if (gt === -1) {
-      tags.push(null);
-      parts.push(compileDesc(raw.slice(lt)));
-      break;
+      return idx;
     }
-    const tag = raw.slice(lt + 1, gt);
-    const closeToken = `</${tag}>`;
-    const closeIdx = raw.indexOf(closeToken, gt + 1);
+    const tag = raw.slice(idx + 1, gt);
+    if (!tag || tag.includes(" ") || tag.includes("/") || tag.includes("<")) {
+      return idx;
+    }
+    const closeIdx = findClosingTag(raw, tag, gt + 1);
     if (closeIdx === -1) {
-      tags.push(null);
-      parts.push(raw.slice(lt, gt + 1));
-      cursor = gt + 1;
-      continue;
+      return idx;
     }
-    tags.push(tag);
-    parts.push(compileDesc(raw.slice(gt + 1, closeIdx)));
-    cursor = closeIdx + closeToken.length;
+    if (lit) {
+      nodes.push(lit);
+    }
+    nodes.push({ children: parseRichNodes(raw.slice(gt + 1, closeIdx), inPlural), k: 5, tag });
+    return closeIdx + tag.length + 3;
+  });
+  if (tail) {
+    nodes.push(tail);
   }
-  return { parts, raw, tags };
+  return nodes;
+}
+
+function compileRichDesc(raw: string): RichDesc {
+  return raw.includes("<")
+    ? { nodes: parseRichNodes(raw, false), plain: null, raw }
+    : { nodes: null, plain: compileDesc(raw), raw };
+}
+
+function evalRichInto<TNode>(
+  nodes: RichNode[],
+  values: RichValues<TNode>,
+  ctx: FormatContext,
+  poundVal: number | null,
+  wrapNode: RichNodeWrapper | undefined,
+  keyCounter: { n: number },
+  out: (string | TNode)[],
+): void {
+  const primitives = values as TranslationValues;
+  const push = (val: string | TNode) => {
+    const last = out.at(-1);
+    if (typeof val === "string" && typeof last === "string") {
+      out[out.length - 1] = last + val;
+    } else if (val !== "") {
+      out.push(val);
+    }
+  };
+
+  for (const node of nodes) {
+    if (typeof node === "string") {
+      push(node);
+    } else if (node.k === 6) {
+      const e = node.expr;
+      push(
+        typeof e === "string"
+          ? primitives[e] === undefined || primitives[e] === null
+            ? `{${e}}`
+            : String(primitives[e])
+          : execComplexExpr(e, primitives, ctx),
+      );
+    } else if (node.k === 7) {
+      push(poundVal === null ? "#" : formatNumberLocale(poundVal, ctx));
+    } else if (node.k === 1) {
+      const [branch, adjusted] = pickPlural(node, primitives, ctx);
+      evalRichInto(branch, values, ctx, adjusted, wrapNode, keyCounter, out);
+    } else if (node.k === 2) {
+      const rawVal = primitives[node.v];
+      const selKey = rawVal === undefined || rawVal === null ? "" : String(rawVal);
+      evalRichInto(
+        node.cases[selKey] ?? node.other,
+        values,
+        ctx,
+        poundVal,
+        wrapNode,
+        keyCounter,
+        out,
+      );
+    } else {
+      const ch = node.children;
+      let chunks: (string | TNode)[];
+      if (ch.length === 1 && typeof ch[0] === "string") {
+        chunks = [ch[0]];
+      } else {
+        chunks = [];
+        evalRichInto(ch, values, ctx, poundVal, wrapNode, keyCounter, chunks);
+        if (chunks.length === 0) {
+          chunks.push("");
+        }
+      }
+      const handler = values[node.tag];
+      if (typeof handler !== "function") {
+        push(`<${node.tag}>${chunks.join("")}</${node.tag}>`);
+        continue;
+      }
+      const rendered = (handler as RichTagFn<TNode, string | TNode>)(chunks);
+      if (typeof rendered === "string") {
+        push(rendered);
+      } else {
+        const idx = keyCounter.n;
+        keyCounter.n += 1;
+        out.push(wrapNode ? (wrapNode(rendered, idx) as TNode) : rendered);
+      }
+    }
+  }
 }
 
 function execRichDesc<TNode = unknown>(
   rd: RichDesc,
   values: RichValues<TNode> | undefined,
-  base: string,
+  ctx: FormatContext,
   wrapNode?: RichNodeWrapper,
 ): string | (string | TNode)[] {
   if (!values) {
     return rd.raw;
   }
-  const primitives = values as TranslationValues;
-  if (rd.tags === null) {
-    return execDesc(rd.parts as TemplateDesc, primitives, base);
+  if (rd.nodes === null) {
+    return execDesc(rd.plain as TemplateDesc, values as TranslationValues, ctx);
   }
-  const { tags } = rd;
-  const parts = rd.parts as TemplateDesc[];
-  const out = new Array<string | TNode>(tags.length);
-  let allStrings = true;
-
-  for (let i = 0; i < tags.length; i += 1) {
-    const tag = tags[i];
-    const part = parts[i];
-    const str = typeof part === "string" ? part : execDesc(part, primitives, base);
-    if (tag === null) {
-      out[i] = str;
-      continue;
-    }
-    const handler = values[tag];
-    if (typeof handler !== "function") {
-      out[i] = `<${tag}>${str}</${tag}>`;
-      continue;
-    }
-    const rendered = (handler as RichTagFn<TNode>)([str]);
-    if (typeof rendered === "string") {
-      out[i] = rendered;
-    } else {
-      allStrings = false;
-      out[i] = wrapNode ? (wrapNode(rendered, i) as TNode) : rendered;
-    }
-  }
-  return allStrings ? (out as string[]).join("") : out;
+  const out: (string | TNode)[] = [];
+  evalRichInto(rd.nodes, values, ctx, null, wrapNode, { n: 0 }, out);
+  return out.length === 0 ? "" : out.length === 1 && typeof out[0] === "string" ? out[0] : out;
 }
 
 export function formatMessage(
   template: string,
   locale: string,
   values?: TranslationValues,
+  options?: { formats?: FormatsConfig; timeZone?: string },
 ): string {
-  if (!(values && template.includes("{"))) {
+  if (!(template.includes("{") || hasIcuQuote(template, false, false))) {
     return template;
   }
-  return execDesc(compileDesc(template), values, normalizeBaseLocale(locale));
+  return execDesc(
+    compileDesc(template),
+    values,
+    makeFormatContext(locale, options?.formats, options?.timeZone),
+  );
 }
 
 export function formatRichMessage<TNode = unknown>(
@@ -443,11 +988,17 @@ export function formatRichMessage<TNode = unknown>(
   locale: string,
   values?: RichValues<TNode>,
   wrapNode?: RichNodeWrapper,
+  options?: { formats?: FormatsConfig; timeZone?: string },
 ): string | (string | TNode)[] {
   if (!values) {
     return template;
   }
-  return execRichDesc(compileRichDesc(template), values, normalizeBaseLocale(locale), wrapNode);
+  return execRichDesc(
+    compileRichDesc(template),
+    values,
+    makeFormatContext(locale, options?.formats, options?.timeZone),
+    wrapNode,
+  );
 }
 
 function getOrCreateBucket(root: MessageDictionary): RootBucket {
@@ -459,8 +1010,10 @@ function getOrCreateBucket(root: MessageDictionary): RootBucket {
       rich: null,
       slots: new Map(),
       t: null,
-      tBase: "",
+      tFormats: undefined,
+      tLocale: "",
       tPrefix: "",
+      tTimeZone: undefined,
       tWrap: undefined,
     };
     bucketCache.set(root, bucket);
@@ -473,7 +1026,7 @@ function resolveSlotMiss(
   bucket: RootBucket | null,
   slots: Map<string, TemplateDesc>,
   prefix: string,
-  base: string,
+  ctx: FormatContext,
   key: string,
   values: TranslationValues | undefined,
 ): string {
@@ -489,58 +1042,64 @@ function resolveSlotMiss(
     bucket.misses += 1;
     const val = resolvePath(root, key);
     if (typeof val === "string") {
-      entry = val;
-      slots.set(key, val);
+      entry = hasIcuQuote(val, false, false) ? prepareEscaped(val) : val;
+      slots.set(key, entry);
     }
   }
   if (entry === undefined) {
     return prefix + key;
   }
   if (typeof entry !== "string") {
-    return execDesc(entry, values, base);
+    return execDesc(entry, values, ctx);
   }
   if (values === undefined || !entry.includes("{")) {
     return entry;
   }
   const desc = compileDesc(entry);
   slots.set(key, desc);
-  return execDesc(desc, values, base);
+  return execDesc(desc, values, ctx);
 }
 
 export function createTranslator<
   TMessages extends MessageDictionary = MessageDictionary,
   TNamespace extends NamespaceKey<TMessages> | undefined = undefined,
 >(options: {
+  formats?: FormatsConfig;
   locale: string;
   messages: TMessages;
   namespace?: TNamespace;
+  timeZone?: string;
   wrapRichNode?: RichNodeWrapper;
 }): TNamespace extends string
   ? TypedTranslator<MessageAt<TMessages, TNamespace>>
   : TypedTranslator<TMessages>;
 export function createTranslator(options: {
+  formats?: FormatsConfig;
   locale: string;
   messages: MessageDictionary;
   namespace?: string;
+  timeZone?: string;
   wrapRichNode?: RichNodeWrapper;
 }): Translator {
-  const { locale, messages, namespace, wrapRichNode } = options;
+  const { formats, locale, messages, namespace, timeZone, wrapRichNode } = options;
   const resolved = namespace ? resolvePath(messages, namespace) : messages;
   const root =
     resolved && typeof resolved === "object" ? (resolved as MessageDictionary) : undefined;
   const prefix = namespace ? `${namespace}.` : "";
-  const base = normalizeBaseLocale(locale);
   const bucket = root ? getOrCreateBucket(root) : null;
 
   if (
     bucket?.t &&
-    bucket.tBase === base &&
+    bucket.tLocale === locale &&
     bucket.tPrefix === prefix &&
-    bucket.tWrap === wrapRichNode
+    bucket.tWrap === wrapRichNode &&
+    bucket.tTimeZone === timeZone &&
+    bucket.tFormats === formats
   ) {
     return bucket.t;
   }
 
+  const ctx = makeFormatContext(locale, formats, timeZone);
   const slots = bucket ? bucket.slots : new Map<string, TemplateDesc>();
 
   const t = ((key: string, values?: TranslationValues): string => {
@@ -551,15 +1110,15 @@ export function createTranslator(options: {
       }
       const desc = compileDesc(entry);
       slots.set(key, desc);
-      return execDesc(desc, values, base);
+      return execDesc(desc, values, ctx);
     }
     if (entry !== undefined) {
-      return execDesc(entry, values, base);
+      return execDesc(entry, values, ctx);
     }
-    return resolveSlotMiss(root, bucket, slots, prefix, base, key, values);
+    return resolveSlotMiss(root, bucket, slots, prefix, ctx, key, values);
   }) as Translator;
 
-  t.rich = <TNode = unknown>(key: string, values?: RichValues<TNode>) => {
+  const richImpl = <TNode = unknown>(key: string, values?: RichValues<TNode>) => {
     let rich = bucket ? bucket.rich : null;
     if (!rich) {
       rich = new Map();
@@ -570,103 +1129,34 @@ export function createTranslator(options: {
     let rd = rich.get(key);
     if (rd === undefined) {
       const cached = slots.get(key);
-      let raw: unknown;
-      if (typeof cached === "string") {
-        raw = cached;
-      } else if (cached === undefined) {
-        raw = resolvePath(root, key);
-      } else {
-        raw = cached.raw;
-      }
+      const raw =
+        typeof cached === "string"
+          ? cached
+          : cached === undefined
+            ? resolvePath(root, key)
+            : cached.raw;
       if (typeof raw !== "string") {
         return `${prefix}${key}`;
       }
       rd = compileRichDesc(raw);
       rich.set(key, rd);
     }
-    return execRichDesc(rd, values, base, wrapRichNode);
+    return execRichDesc(rd, values, ctx, wrapRichNode);
   };
 
+  t.rich = richImpl;
+  t.markup = richImpl;
   t.raw = (key: string) => resolvePath(root, key);
   t.has = (key: string) => resolvePath(root, key) !== undefined;
 
   if (bucket && bucket.t === null) {
     bucket.t = t;
-    bucket.tBase = base;
+    bucket.tFormats = formats;
+    bucket.tLocale = locale;
     bucket.tPrefix = prefix;
+    bucket.tTimeZone = timeZone;
     bucket.tWrap = wrapRichNode;
   }
 
   return t;
-}
-
-export function mergeMessages(
-  base: MessageDictionary,
-  extra: MessageDictionary,
-): MessageDictionary {
-  const out: MessageDictionary = {};
-  for (const key of Object.keys(base)) {
-    if (!isUnsafeKey(key)) {
-      out[key] = base[key];
-    }
-  }
-  for (const key of Object.keys(extra)) {
-    if (isUnsafeKey(key)) {
-      continue;
-    }
-    const nextVal = extra[key];
-    const prevVal = Object.hasOwn(out, key) ? out[key] : undefined;
-    if (prevVal && typeof prevVal === "object" && nextVal && typeof nextVal === "object") {
-      out[key] = mergeMessages(prevVal, nextVal);
-    } else {
-      out[key] = nextVal;
-    }
-  }
-  return out;
-}
-
-export function pickMessages(
-  messages: MessageDictionary,
-  namespaces: readonly string[],
-): MessageDictionary {
-  const sliced: MessageDictionary = {};
-  for (const ns of namespaces) {
-    const value = resolvePath(messages, ns);
-    if (value === undefined) {
-      continue;
-    }
-    if (!ns.includes(".")) {
-      if (isUnsafeKey(ns)) {
-        continue;
-      }
-      const prev = Object.hasOwn(sliced, ns) ? sliced[ns] : undefined;
-      sliced[ns] =
-        prev && typeof prev === "object" && value && typeof value === "object"
-          ? mergeMessages(prev, value as MessageDictionary)
-          : (value as MessageValue);
-      continue;
-    }
-    const segments = ns.split(".");
-    if (segments.some(isUnsafeKey)) {
-      continue;
-    }
-    let target = sliced;
-    for (let i = 0; i < segments.length - 1; i += 1) {
-      const seg = segments[i];
-      const existing = Object.hasOwn(target, seg) ? target[seg] : undefined;
-      if (!existing || typeof existing !== "object") {
-        target[seg] = {};
-      } else {
-        target[seg] = { ...existing };
-      }
-      target = target[seg] as MessageDictionary;
-    }
-    const leafKey = segments.at(-1) as string;
-    const prevLeaf = Object.hasOwn(target, leafKey) ? target[leafKey] : undefined;
-    target[leafKey] =
-      prevLeaf && typeof prevLeaf === "object" && value && typeof value === "object"
-        ? mergeMessages(prevLeaf, value as MessageDictionary)
-        : (value as MessageValue);
-  }
-  return sliced;
 }

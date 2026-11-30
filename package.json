@@ -50,6 +50,18 @@
     "./proxy": {
       "types": "./dist/proxy.d.ts",
       "import": "./dist/proxy.js"
+    },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "import": "./dist/lite.js"
+    },
+    "./lite/server": {
+      "types": "./dist/lite-server.d.ts",
+      "import": "./dist/lite-server.js"
+    },
+    "./lite/client": {
+      "types": "./dist/lite-client.d.ts",
+      "import": "./dist/lite-client.js"
     }
   },
   "files": [

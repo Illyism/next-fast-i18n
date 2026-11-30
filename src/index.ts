@@ -1,15 +1,14 @@
 export {
   createTranslator,
+  formatMessage,
+  formatRichMessage,
+} from "./core.js";
+export {
+  createFormatter,
   formatDateLong,
   formatDateMedium,
   formatInteger,
-  formatMessage,
-  formatRichMessage,
-  hasLocale,
-  mergeMessages,
-  pickMessages,
-  resolvePath,
-} from "./core.js";
+} from "./formatter.js";
 export {
   createPathnameHelper,
   DEFAULT_LOCALE_HEADER,
@@ -18,11 +17,15 @@ export {
 } from "./routing.js";
 export type {
   DateFormatter,
+  FormatsConfig,
+  Formatter,
+  LiteFormatter,
   MessageAt,
   MessageDictionary,
   MessageKey,
   MessageValue,
   NamespaceKey,
+  RelativeTimeOptions,
   RichNodeWrapper,
   RichTagFn,
   RichValues,
@@ -31,3 +34,4 @@ export type {
   Translator,
   TypedTranslator,
 } from "./types.js";
+export { hasLocale, mergeMessages, pickMessages, resolvePath } from "./utils.js";
