@@ -280,6 +280,11 @@ describe("fast-i18n/client", () => {
     expect(liteT("summary", { seats: 0 })).toBe("Aucun siège sélectionné");
     expect(liteT("summary", { seats: 1 })).toBe("1 siège sélectionné");
     expect(liteT("summary", { seats: 1200 })).toBe("1\u202f200 sièges sélectionné");
+    const liteSinglePass = createLiteTranslator({
+      locale: "en",
+      messages: { issues: "{count, plural, other {# issues in {repo}}}" },
+    });
+    expect(liteSinglePass("issues", { count: 5, repo: "C# / #1" })).toBe("5 issues in C# / #1");
 
     const liteI18n = createLiteServerI18n<AppMessages, readonly ["en", "de", "fr"]>({
       defaultLocale: "en",

@@ -17,7 +17,7 @@ import {
   resolvePath,
 } from "./utils.js";
 
-type BranchDesc = string | string[] | { desc: TemplateDesc; hasHash: boolean };
+type BranchDesc = TemplateDesc | string[];
 
 interface PluralDesc {
   exact: Map<number, BranchDesc> | null;
@@ -29,7 +29,7 @@ interface PluralDesc {
 type TemplateDesc =
   | string
   | { k: 1; l0: string; l1: string; raw: string; v: string }
-  | { exprs: (string | PluralDesc)[]; k: 2; lits: string[]; raw: string };
+  | { exprs: (string | PluralDesc | null)[]; k: 2; lits: string[]; raw: string };
 
 interface RichDesc {
   parts: TemplateDesc | TemplateDesc[];
@@ -102,7 +102,7 @@ function compileBranchDesc(content: string): BranchDesc {
   if (!hasVar) {
     return content.split("#");
   }
-  return { desc: compileDesc(content), hasHash: hashIdx !== -1 };
+  return compileDesc(content, true);
 }
 
 function execBranchDesc(
@@ -118,8 +118,7 @@ function execBranchDesc(
     const num = formatLiteInt(n, base);
     return branch.length === 2 ? branch[0] + num + branch[1] : branch.join(num);
   }
-  const out = execDesc(branch.desc, values, base);
-  return branch.hasHash ? out.replaceAll("#", formatLiteInt(n, base)) : out;
+  return execDesc(branch, values, base, n);
 }
 
 function compilePluralDesc(varName: string, body: string): PluralDesc {
@@ -176,16 +175,24 @@ function parseExprToken(expr: string): string | PluralDesc {
   return varName;
 }
 
-function compileDesc(raw: string): TemplateDesc {
+function compileDesc(raw: string, inPlural = false): TemplateDesc {
   let open = raw.indexOf("{");
-  if (open === -1) {
+  let hash = inPlural ? raw.indexOf("#") : -1;
+  if (open === -1 && hash === -1) {
     return raw;
   }
   const lits: string[] = [];
-  const exprs: (string | PluralDesc)[] = [];
+  const exprs: (string | PluralDesc | null)[] = [];
   let cursor = 0;
 
-  while (open !== -1) {
+  while (open !== -1 || hash !== -1) {
+    if (hash !== -1 && (open === -1 || hash < open)) {
+      lits.push(raw.slice(cursor, hash));
+      exprs.push(null);
+      cursor = hash + 1;
+      hash = raw.indexOf("#", cursor);
+      continue;
+    }
     lits.push(raw.slice(cursor, open));
     const close = findMatchingBrace(raw, open);
     if (close === -1) {
@@ -196,6 +203,9 @@ function compileDesc(raw: string): TemplateDesc {
     exprs.push(parseExprToken(raw.slice(open + 1, close)));
     cursor = close + 1;
     open = raw.indexOf("{", cursor);
+    if (hash !== -1 && hash < cursor) {
+      hash = raw.indexOf("#", cursor);
+    }
   }
   lits.push(cursor < raw.length ? raw.slice(cursor) : "");
   if (exprs.length === 1 && typeof exprs[0] === "string") {
@@ -204,7 +214,12 @@ function compileDesc(raw: string): TemplateDesc {
   return { exprs, k: 2, lits, raw };
 }
 
-function execDesc(d: TemplateDesc, values: TranslationValues | undefined, base: string): string {
+function execDesc(
+  d: TemplateDesc,
+  values: TranslationValues | undefined,
+  base: string,
+  poundVal?: number,
+): string {
   if (typeof d === "string") {
     return d;
   }
@@ -218,7 +233,9 @@ function execDesc(d: TemplateDesc, values: TranslationValues | undefined, base: 
   let out = d.lits[0];
   for (let i = 0; i < d.exprs.length; i += 1) {
     const e = d.exprs[i];
-    if (typeof e === "string") {
+    if (e === null) {
+      out += poundVal === undefined ? "#" : formatLiteInt(poundVal, base);
+    } else if (typeof e === "string") {
       const v = values[e];
       out += v === undefined || v === null ? `{${e}}` : String(v);
     } else {

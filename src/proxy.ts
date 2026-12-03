@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { DEFAULT_LOCALE_HEADER } from "./routing.js";
+import { DEFAULT_LOCALE_HEADER, isProtocolRelative } from "./routing.js";
 
 export interface LocaleProxyConfig {
   defaultLocale: string;
@@ -36,7 +36,7 @@ export interface LocaleProxyHandler {
 }
 
 function normalizeRedirectPath(pathname: string, trailingSlash: boolean): string {
-  const collapsed = pathname.startsWith("//") ? pathname.replace(/^\/+/u, "/") : pathname;
+  const collapsed = isProtocolRelative(pathname) ? pathname.replace(/^[/\\]+/u, "/") : pathname;
   if (trailingSlash) {
     return collapsed.endsWith("/") ? collapsed : `${collapsed}/`;
   }
@@ -65,7 +65,7 @@ export function createLocaleProxy(config: LocaleProxyConfig): LocaleProxyHandler
   const defaultPrefix = `/${defaultLocale}`;
 
   function resolve(pathname: string, search = ""): LocaleProxyAction {
-    if (pathname.startsWith("//")) {
+    if (isProtocolRelative(pathname)) {
       const target = normalizeRedirectPath(pathname, trailingSlash);
       return { location: `${target}${search}`, pathname: target, status: 308, type: "redirect" };
     }
@@ -103,7 +103,11 @@ export function createLocaleProxy(config: LocaleProxyConfig): LocaleProxyHandler
     if (action.type === "redirect") {
       if (origin) {
         const base = typeof origin === "function" ? origin(req) : origin;
-        return NextResponse.redirect(new URL(action.location, base), action.status);
+        const redirectUrl = new URL(action.location, base);
+        if (redirectUrl.pathname.startsWith("//")) {
+          redirectUrl.pathname = redirectUrl.pathname.replace(/^\/+/u, "/");
+        }
+        return NextResponse.redirect(redirectUrl, action.status);
       }
       const redirectUrl = req.nextUrl.clone();
       redirectUrl.pathname = action.pathname;

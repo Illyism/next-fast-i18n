@@ -76,8 +76,7 @@ function renderLocalizedLink(
   locales: readonly string[],
   trailingSlash: boolean,
 ) {
-  const cleanHref =
-    href.startsWith("/") && !href.startsWith("//") ? stripLocalePrefix(href, locales) : href;
+  const cleanHref = stripLocalePrefix(href, locales);
   return (
     <NextLink
       href={

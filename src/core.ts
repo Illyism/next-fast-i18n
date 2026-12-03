@@ -18,7 +18,7 @@ import {
   resolvePath,
 } from "./utils.js";
 
-type BranchDesc = string | string[] | { desc: TemplateDesc; hasHash: boolean };
+type BranchDesc = TemplateDesc | string[];
 
 interface PluralNode<T> {
   cats: Record<string, T> | null;
@@ -54,8 +54,15 @@ interface DateTimeExpr {
   v: string;
 }
 
-type ComplexExpr = PluralNode<BranchDesc> | SelectNode<BranchDesc> | NumberExpr | DateTimeExpr;
+type ComplexExpr =
+  | PluralNode<BranchDesc>
+  | SelectNode<BranchDesc>
+  | NumberExpr
+  | DateTimeExpr
+  | { k: 5 };
 type Expr = string | ComplexExpr;
+
+const HASH_EXPR: ComplexExpr = { k: 5 };
 
 type CompiledTemplate =
   | { k: 0; lit: string; raw: string }
@@ -526,13 +533,7 @@ function compileBranchDesc(content: string, inPlural: boolean): BranchDesc {
     }
     return content.includes("'") ? scanIcu(content, inPlural, false, (_ch, idx) => idx) : content;
   }
-  const desc = compileDescInternal(content, inPlural);
-  const hasHash = inPlural && content.includes("#");
-  return typeof desc === "string"
-    ? hasHash && !content.includes("'")
-      ? content.split("#")
-      : desc
-    : { desc, hasHash };
+  return compileDescInternal(content, inPlural);
 }
 
 function execBranchDesc(
@@ -548,8 +549,7 @@ function execBranchDesc(
     const num = formatNumberLocale(adjusted, ctx);
     return branch.length === 2 ? branch[0] + num + branch[1] : branch.join(num);
   }
-  const out = execDesc(branch.desc, values, ctx);
-  return branch.hasHash ? out.replaceAll("#", formatNumberLocale(adjusted, ctx)) : out;
+  return execDesc(branch, values, ctx, adjusted);
 }
 
 function pickPlural<T>(
@@ -656,7 +656,15 @@ function parseExprCore(expr: string, asRich: boolean): Expr | RichNode {
   return asRich ? { expr: res, k: 6 } : res;
 }
 
-function execComplexExpr(e: ComplexExpr, values: TranslationValues, ctx: FormatContext): string {
+function execComplexExpr(
+  e: ComplexExpr,
+  values: TranslationValues,
+  ctx: FormatContext,
+  poundVal?: number,
+): string {
+  if (e.k === 5) {
+    return poundVal === undefined ? "#" : formatNumberLocale(poundVal, ctx);
+  }
   if (e.k === 1) {
     const [branch, adjusted] = pickPlural(e, values, ctx);
     return execBranchDesc(branch, adjusted, values, ctx);
@@ -664,7 +672,7 @@ function execComplexExpr(e: ComplexExpr, values: TranslationValues, ctx: FormatC
   if (e.k === 2) {
     const raw = values[e.v];
     const key = raw === undefined || raw === null ? "" : String(raw);
-    return execBranchDesc(e.cases[key] ?? e.other, 0, values, ctx);
+    return execBranchDesc(e.cases[key] ?? e.other, poundVal ?? 0, values, ctx);
   }
   if (e.k === 3) {
     const raw = values[e.v];
@@ -706,17 +714,23 @@ function execComplexExpr(e: ComplexExpr, values: TranslationValues, ctx: FormatC
 
 function compileDescInternal(raw: string, inPlural: boolean): TemplateDesc {
   const hasQuote = hasIcuQuote(raw, inPlural, false);
-  if (!(raw.includes("{") || hasQuote)) {
+  const hasPluralHash = inPlural && raw.includes("#");
+  if (!(raw.includes("{") || hasQuote || hasPluralHash)) {
     return raw;
   }
   const lits: string[] = [];
   const exprs: Expr[] = [];
-  if (hasQuote) {
+  if (hasQuote || hasPluralHash) {
     const tail = scanIcu(raw, inPlural, false, (ch, idx, lit) => {
+      if (ch === 35) {
+        lits.push(lit);
+        exprs.push(HASH_EXPR);
+        return idx + 1;
+      }
       if (ch !== 123) {
         return idx;
       }
-      const close = findMatchingBrace(raw, idx, true);
+      const close = findMatchingBrace(raw, idx, hasQuote);
       if (close === -1) {
         return idx;
       }
@@ -765,6 +779,7 @@ function execDesc(
   d: TemplateDesc,
   values: TranslationValues | undefined,
   ctx: FormatContext,
+  poundVal?: number,
 ): string {
   if (typeof d === "string") {
     return d;
@@ -780,7 +795,7 @@ function execDesc(
     return d.l0 + (v === undefined || v === null ? `{${d.v}}` : String(v)) + d.l1;
   }
   if (d.k === 2) {
-    const mid = execComplexExpr(d.e, values, ctx);
+    const mid = execComplexExpr(d.e, values, ctx, poundVal);
     return d.l0 || d.l1 ? d.l0 + mid + d.l1 : mid;
   }
   let out = d.lits[0];
@@ -790,7 +805,7 @@ function execDesc(
       const v = values[e];
       out += (v === undefined || v === null ? `{${e}}` : String(v)) + d.lits[i + 1];
     } else {
-      out += execComplexExpr(e, values, ctx) + d.lits[i + 1];
+      out += execComplexExpr(e, values, ctx, poundVal) + d.lits[i + 1];
     }
   }
   return out;

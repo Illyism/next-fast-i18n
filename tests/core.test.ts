@@ -130,6 +130,19 @@ describe("fast-i18n core translator", () => {
     expect(t("greeting")).toBe("Welcome back, {name}");
     expect(formatMessage("Plain text", "en", { a: 1 })).toBe("Plain text");
     expect(formatMessage("Count: {count}", "en", { count: 42 })).toBe("Count: 42");
+    // Single-pass plural # substitution must not rewrite # inside variable values or escaped '#
+    expect(
+      formatMessage("{count, plural, other {# issues in {repo}}}", "en", {
+        count: 5,
+        repo: "C# / #1",
+      }),
+    ).toBe("5 issues in C# / #1");
+    expect(
+      formatMessage("{count, plural, other {Rank '#' in {repo} (# total)}}", "en", {
+        count: 1200,
+        repo: "C#",
+      }),
+    ).toBe("Rank # in C# (1,200 total)");
   });
 
   test("matches next-intl parity on ICU plurals (=0, one, other, #, French 0 -> one, grouping)", () => {

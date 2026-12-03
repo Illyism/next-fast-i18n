@@ -28,6 +28,7 @@ describe("routing helpers (trailingSlash: false and true)", () => {
     );
     expect(localizeHref("mailto:hi@example.com", "en", "de", false)).toBe("mailto:hi@example.com");
     expect(localizeHref("//evil.com/path", "en", "de", false)).toBe("//evil.com/path");
+    expect(localizeHref("/\\evil.com/path", "en", "de", false)).toBe("/\\evil.com/path");
 
     // Path boundary safety
     expect(stripLocalePrefix("/deutsch", LOCALES)).toBe("/deutsch");
@@ -38,6 +39,13 @@ describe("routing helpers (trailingSlash: false and true)", () => {
     expect(stripLocalePrefix("/en?q=web", LOCALES)).toBe("/?q=web");
     expect(stripLocalePrefix("/fr#top", LOCALES)).toBe("/#top");
     expect(stripLocalePrefix("//evil.com/en", LOCALES)).toBe("//evil.com/en");
+    expect(stripLocalePrefix("/\\evil.com/en", LOCALES)).toBe("/\\evil.com/en");
+
+    // Stripping a locale prefix must never produce a protocol-relative URL
+    expect(stripLocalePrefix("/de//evil.com", LOCALES)).toBe("/evil.com");
+    expect(stripLocalePrefix("/en///evil.com", LOCALES)).toBe("/evil.com");
+    expect(stripLocalePrefix("/de/\\evil.com", LOCALES)).toBe("/evil.com");
+    expect(stripLocalePrefix("/en//", LOCALES)).toBe("/");
 
     const getPathname = createPathnameHelper({
       defaultLocale: "de",
@@ -49,6 +57,10 @@ describe("routing helpers (trailingSlash: false and true)", () => {
     expect(getPathname({ href: "/en/products", locale: "fr" })).toBe("/fr/products");
     expect(getPathname({ href: "/en?q=web", locale: "fr" })).toBe("/fr?q=web");
     expect(getPathname({ href: "/de/products", locale: "de" })).toBe("/products");
+    expect(getPathname({ href: "/de//evil.com", locale: "en" })).toBe("/en/evil.com");
+    expect(getPathname({ href: "/en//evil.com", locale: "de" })).toBe("/evil.com");
+    expect(getPathname({ href: "/en/\\evil.com", locale: "de" })).toBe("/evil.com");
+    expect(getPathname({ href: "/de/\\evil.com", locale: "fr" })).toBe("/fr/evil.com");
   });
 
   test("localizeHref handles trailingSlash: true cleanly", () => {
@@ -113,7 +125,7 @@ describe("fast-i18n/proxy createLocaleProxy", () => {
       type: "redirect",
     });
 
-    // Protocol-relative open redirect guard
+    // Protocol-relative open redirect guard (both // and /\)
     expect(proxy.resolve("/de//evil.com")).toEqual({
       location: "/evil.com",
       pathname: "/evil.com",
@@ -121,6 +133,18 @@ describe("fast-i18n/proxy createLocaleProxy", () => {
       type: "redirect",
     });
     expect(proxy.resolve("//evil.com")).toEqual({
+      location: "/evil.com",
+      pathname: "/evil.com",
+      status: 308,
+      type: "redirect",
+    });
+    expect(proxy.resolve("/de/\\evil.com")).toEqual({
+      location: "/evil.com",
+      pathname: "/evil.com",
+      status: 308,
+      type: "redirect",
+    });
+    expect(proxy.resolve("/\\evil.com")).toEqual({
       location: "/evil.com",
       pathname: "/evil.com",
       status: 308,
