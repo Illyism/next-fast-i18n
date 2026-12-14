@@ -55,11 +55,7 @@ interface DateTimeExpr {
 }
 
 type ComplexExpr =
-  | PluralNode<BranchDesc>
-  | SelectNode<BranchDesc>
-  | NumberExpr
-  | DateTimeExpr
-  | { k: 5 };
+  PluralNode<BranchDesc> | SelectNode<BranchDesc> | NumberExpr | DateTimeExpr | { k: 5 };
 type Expr = string | ComplexExpr;
 
 const HASH_EXPR: ComplexExpr = { k: 5 };

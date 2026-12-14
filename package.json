@@ -80,17 +80,18 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.11",
+    "@eloqnt/icu-minify": "4.16.1",
     "@types/bun": "^1.4.5",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "next": "16.4.6",
-    "next-intl": "4.16.2",
+    "next": "16.5.1",
+    "next-intl": "4.17.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "7.0.2",
-    "ultracite": "8.3.1"
+    "ultracite": "8.3.2"
   },
   "peerDependencies": {
     "next": ">=15.0.0",
@@ -104,6 +105,7 @@
       "optional": true
     }
   },
+  "packageManager": "bun@1.4.5",
   "engines": {
     "node": ">=20.0.0"
   },
