@@ -6,8 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
-// biome-ignore lint/correctness/noUndeclaredDependencies: transitive dependency of next-intl used to benchmark precompile mode
-import compileIcuMinify from "icu-minify/compile";
+import compileIcuMinify from "@eloqnt/icu-minify/compile";
 import {
   createTranslator as createNextIntlTranslator,
   NextIntlClientProvider,
